@@ -17,7 +17,7 @@ on:
 permissions:
   contents: read
 
-# 避免多个部署任务同时修改部署仓库。
+# 串行化本仓库的部署。脚本仓并发推送由下方的重试处理。
 concurrency:
   group: deploy-sb6657-cn-pages
   cancel-in-progress: false
@@ -78,14 +78,10 @@ jobs:
           path: pages-repo
           token: ${{ steps.pages-app-token.outputs.token }}
 
-      - name: 更新部署文件
+      - name: 从网站构建产物中排除域名配置与独立发布的脚本
+        working-directory: dist
         run: |
-          # 延续原有部署策略：
-          # 清除旧 assets，但保留 CNAME、404.html、README、merge-pig 以及其他手工维护文件。
-          rm -rf pages-repo/assets/
-
-          # 把 dist 的全部内容（包括可能存在的隐藏文件）复制过去。
-          cp -a dist/. pages-repo/
+          rm -f -- CNAME userscripts.json sb6657.user.js{,.gz} douyin++.user.js{,.gz}
 
       - name: 获取 GitHub App Bot 身份
         id: pages-app-user
@@ -108,12 +104,24 @@ jobs:
           git config user.email \
             "${APP_USER_ID}+${APP_LOGIN}@users.noreply.github.com"
 
-          git add -A
+          for attempt in 1 2 3; do
+            git fetch --depth=1 origin main
+            git reset --hard FETCH_HEAD
 
-          if git diff --cached --quiet; then
-            echo "构建产物没有变化，无需提交。"
-            exit 0
-          fi
+            # 每次都在最新发布提交上替换网站 assets，其余目录沿用增量覆盖。
+            rm -rf -- assets/
+            cp -a ../dist/. .
+            git add -A
 
-          git commit -m "自动部署: ${GITHUB_SHA}"
-          git push origin HEAD:main
+            if git diff --cached --quiet; then
+              echo "构建产物没有变化，无需提交。"
+              exit 0
+            fi
+
+            git commit -m "自动部署: ${GITHUB_SHA}"
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "第 ${attempt}/3 次推送失败。" >&2
+          done
+          exit 1
