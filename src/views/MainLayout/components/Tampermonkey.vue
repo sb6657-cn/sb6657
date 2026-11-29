@@ -9,14 +9,16 @@
                     在斗鱼 6657 直播间输入框上方添加“玩烂梗”工具栏，支持弹幕关键词搜索、一键发送、快速复制，并已全面支持<strong>自动检查更新</strong>。
                 </p>
                 <div class="version-meta">
-                    <span class="meta-tag version">最新版本：{{ currentVersion }}</span>
-                    <span class="meta-tag date">更新日期：{{ updateDate }}</span>
+                    <template v-if="douyu.version">
+                        <span class="meta-tag version">最新版本：{{ douyu.version }}</span>
+                        <span class="meta-tag date">更新日期：{{ douyu.updatedAt }}</span>
+                    </template>
                     <span class="meta-tag status">运行环境：Tampermonkey 扩展</span>
                 </div>
             </div>
 
             <div class="hero-actions">
-                <a :href="userscriptUrl" target="_blank" class="btn-action primary-btn" title="装有油猴的用户点击后会自动弹出安装页">
+                <a :href="douyu.url" target="_blank" class="btn-action primary-btn" title="装有油猴的用户点击后会自动弹出安装页">
                     <Download :size="16" class="btn-icon" />
                     一键安装插件（推荐）
                 </a>
@@ -43,8 +45,10 @@
                     专为抖音直播网页版（含 <code>live.douyin.com</code> 与从关注页/首页进入的 <code>www.douyin.com/follow/live/*</code>、<code>/live/*</code>、<code>/root/live/*</code> 等直播间）打造：在直播间页面提供 <strong>sb6657 悬浮图标</strong>与播放器清晰度旁<strong>“玩烂梗”</strong>按钮随时呼出「sb6657玩机器烂梗（抖音版）」面板；鼠标放在抖音原生飘屏弹幕上时该条弹幕暂停并出现 <strong>+1</strong> 与 <strong>回复</strong>（自动按 <code>@发送者ID：内容</code> 填入发送框）；面板默认展示最新 <strong>50 条烂梗</strong>，支持关键词检索一键发送、顶部充电赞赏以及<strong>自动检查更新与一键更新</strong>。
                 </p>
                 <div class="version-meta">
-                    <span class="meta-tag douyin-version">最新版本：{{ douyinVersion }}</span>
-                    <span class="meta-tag date">更新日期：{{ douyinUpdateDate }}</span>
+                    <template v-if="douyin.version">
+                        <span class="meta-tag douyin-version">最新版本：{{ douyin.version }}</span>
+                        <span class="meta-tag date">更新日期：{{ douyin.updatedAt }}</span>
+                    </template>
                     <span class="meta-tag status">支持环境：Tampermonkey 5.5.1 及以上</span>
                     <span class="meta-tag target">适用站点：live.douyin.com/* &amp; www.douyin.com 直播页</span>
                 </div>
@@ -57,7 +61,7 @@
 
             <div class="hero-actions">
                 <a
-                    :href="douyinUserscriptUrl"
+                    :href="douyin.url"
                     target="_blank"
                     class="btn-action primary-btn douyin-primary-btn"
                     title="装有 Tampermonkey 5.5.1+ 的用户点击后会自动弹出安装页"
@@ -66,7 +70,7 @@
                     一键安装 douyin++（推荐）
                 </a>
                 <a
-                    :href="douyinUserscriptUrl"
+                    :href="douyin.url"
                     download="douyin++.user.js"
                     class="btn-action cdn-btn douyin-cdn-btn"
                     title="下载 douyin++.user.js 本地脚本文件"
@@ -186,7 +190,7 @@
                     <h3>4、安装 sb6657 玩烂梗收集插件</h3>
                     <p>
                         点击本站顶部的
-                        <a :href="userscriptUrl" target="_blank" class="link-highlight">【一键安装插件】</a>
+                        <a :href="douyu.url" target="_blank" class="link-highlight">【一键安装插件】</a>
                         （或备用源 <a :href="greasyforkUrl" target="_blank">Greasy Fork 页面</a>）。
                     </p>
                 </div>
@@ -239,7 +243,7 @@
                     <h3>4、安装 sb6657 玩烂梗收集插件</h3>
                     <p>
                         安装好油猴后，点击
-                        <a :href="userscriptUrl" target="_blank" class="link-highlight">【一键安装插件】</a>
+                        <a :href="douyu.url" target="_blank" class="link-highlight">【一键安装插件】</a>
                         （或备用源 <a :href="greasyforkUrl" target="_blank">Greasy Fork 页面</a>）。
                     </p>
                 </div>
@@ -286,7 +290,7 @@
                     <h3>4、安装脚本</h3>
                     <p>
                         扩展安装好后，直接点击
-                        <a :href="userscriptUrl" target="_blank" class="link-highlight">【一键安装插件】</a>
+                        <a :href="douyu.url" target="_blank" class="link-highlight">【一键安装插件】</a>
                         ，在油猴中保存即可正常运行！
                     </p>
                 </div>
@@ -296,20 +300,33 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { Download, Puzzle } from '@lucide/vue';
 
 const activeTab = ref(1);
-const currentVersion = 'v2026.09.25.01';
-const updateDate = '2026-09-25';
-const userscriptUrl = '/sb6657.user.js';
+const manifest = ref(null);
+const douyu = computed(() => scriptRelease(manifest.value?.sb6657, '/sb6657.user.js'));
+const douyin = computed(() => scriptRelease(manifest.value?.douyin, '/douyin++.user.js'));
 const backupCdnUrl = 'https://cdn.hguofichp.cn/sb6657.cn%E6%96%97%E9%B1%BC%E7%8E%A9%E6%9C%BA%E5%99%A8%E7%83%82%E6%A2%97%E6%94%B6%E9%9B%86.user.js';
 const tampermonkeyHomeUrl = 'https://www.tampermonkey.net/';
 const greasyforkUrl = 'https://greasyfork.org/zh-CN/scripts/511842-sb6657-cn%E6%96%97%E9%B1%BC%E7%8E%A9%E6%9C%BA%E5%99%A8%E7%83%82%E6%A2%97%E6%94%B6%E9%9B%86';
 
-const douyinVersion = 'v2026.11.11.01';
-const douyinUpdateDate = '2026-11-11';
-const douyinUserscriptUrl = `/douyin++.user.js?v=${douyinVersion}`;
+function scriptRelease(entry, path) {
+    const url = `https://sb6657.cn${path}`;
+    if (entry?.url !== path || typeof entry.version !== 'string' || !entry.version || typeof entry.updatedAt !== 'string' || !entry.updatedAt) {
+        return { url };
+    }
+    return { url: `${url}?v=${encodeURIComponent(entry.version)}`, version: entry.version, updatedAt: entry.updatedAt };
+}
+
+onMounted(async () => {
+    try {
+        const response = await fetch('/userscripts.json');
+        if (response.ok) manifest.value = await response.json();
+    } catch {
+        // 清单不可用时保留官网安装链接，暂不展示版本和日期。
+    }
+});
 </script>
 
 <style scoped>

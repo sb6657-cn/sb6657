@@ -49,7 +49,8 @@ sb6657-cn/sb6657（源码仓库）
 
 - `.github/workflows/action.yml` 在 push main/master（Markdown-only 改动忽略）或手动触发时，依次执行 `pnpm install --frozen-lockfile`、lint、typecheck、build。
 - 构建完成后用 `actions/create-github-app-token` 生成临时 installation token：Client ID 在 Actions Variable `PAGES_APP_CLIENT_ID`，私钥在 Secret `PAGES_APP_PRIVATE_KEY`；token 只授予 `sb6657-cn/sb6657-cn.github.io` 的 Contents write，不再使用旧个人 PAT `ACCESS_TOKEN`。
-- 部署时只删部署仓库的 `assets/`，再用 dist 整体覆盖，保留 CNAME、404.html、README 等手工维护文件；提交以 App 的 `xxx[bot]` 身份完成，产物无变化时跳过提交。
+- 网站部署替换 `assets/` 并复制网站构建产物，保留发布仓的 `CNAME`、两个油猴脚本（含对应的 `.gz`）和 `userscripts.json`。如发布仓 `main` 已有新提交，部署基于最新提交重新应用本次构建的产物，最多尝试三次。
+- `sb6657-cn/userscripts` 单独维护斗鱼和抖音脚本，发布到同一个 Pages 仓库。官网 `/Tampermonkey` 读取 `/userscripts.json` 展示版本和更新日期。脚本发版只需要在脚本仓操作。
 - 组织下其他旧版站点仓库（`v1.sb6657.cn`、`v2.sb6657.cn` 等）经各自 gh-pages 分支发布，地址为 `sb6657.cn/<仓库名>/`；首页时光机和 Footer 的旧版入口指向这些地址。
 - `sb6657oss.wishao.fun` 是独立 OSS 静态资源域名（榜单 JSON、占位图等），不属于 GitHub Pages，迁移后保持不变。
 
