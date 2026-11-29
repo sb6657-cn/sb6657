@@ -9,8 +9,7 @@
         <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/stars/sb6657-cn/sb6657?color=green"></a>
         <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/commit-activity/m/sb6657-cn/sb6657?color=9cf"></a>
         <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/last-commit/sb6657-cn/sb6657"></a>
-        <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/languages/count/sb6657-cn/sb6657
-"></a>
+        <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/languages/count/sb6657-cn/sb6657"></a>
         <p align="center"">
     这是一个斗鱼TV主播玩机器的弹幕收集网站项目，玩小将的在线记事本        
 </p>
