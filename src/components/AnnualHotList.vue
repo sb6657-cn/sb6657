@@ -2,26 +2,26 @@
     <div class="card pickHome">
         <div class="step">
             <span @click="handleOpen">
-                <p class="context">2025年度TOP20烂梗评选🏆 <a @click="openPickDialog" class="pickSum"
+                <p class="context">年度TOP20烂梗评选🏆 <a @click="openPickDialog" class="pickSum"
                         style="color: blue;">规则></a>
                     <br>
                     <span v-if="stage !== 4" class="pickSum">总提名数：{{ pickSum }}</span>
-                    <el-button v-if="stage === 4" link ><a href="https://cdn.hguofichp.cn/sb6657.cn2025TOP20%E7%AC%AC%E4%B8%80%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx">下载第一阶段数据</a></el-button>
-                    <el-button v-if="stage === 4" link><a href="https://cdn.hguofichp.cn/sb6657.cn2025TOP20%E7%AC%AC%E4%BA%8C%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx">下载第二阶段</a></el-button>
-                    <el-button v-if="stage === 4" link><a href="https://cdn.hguofichp.cn/sb6657.cn2025TOP20%E7%AC%AC%E4%B8%89%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx">下载第三阶段</a></el-button>
+                    <el-button v-if="stage === 4" link><a :href="`https://cdn.hguofichp.cn/sb6657.cn${seasonYear}TOP20%E7%AC%AC%E4%B8%80%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx`">下载第一阶段数据</a></el-button>
+                    <el-button v-if="stage === 4" link><a :href="`https://cdn.hguofichp.cn/sb6657.cn${seasonYear}TOP20%E7%AC%AC%E4%BA%8C%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx`">下载第二阶段</a></el-button>
+                    <el-button v-if="stage === 4" link><a :href="`https://cdn.hguofichp.cn/sb6657.cn${seasonYear}TOP20%E7%AC%AC%E4%B8%89%E9%98%B6%E6%AE%B5%E8%AF%84%E9%80%89%E7%BB%93%E6%9E%9C.xlsx`">下载第三阶段</a></el-button>
                 </p>
 
                 <el-steps :active=stage-1 finish-status="success">
                     <el-step title="提名top200" description="12.01 - 12.11" />
                     <el-step title="提名top100" description="12.12 - 12.21" />
                     <el-step title="评选top20" description="12.22 - 12.31" />
-                    <el-step title="公布" description="2026.01.01" simple="false"></el-step>
+                    <el-step title="公布top20" :description="`${seasonYear + 1}.01.01`" simple="false"></el-step>
                 </el-steps>
             </span>
             <el-button v-if="stage !== 4" class="loadBtn" type="primary" style="margin-left:27% ;"
                 @click="handleOpen">加载第{{ stage-1 }}阶段烂梗(无序)
             </el-button>
-            <el-button v-else class="loadBtn" type="primary" style="margin-left:27% ;" @click="handleOpen">查看最终评选结果
+            <el-button v-if="stage == 4" class="loadBtn" type="primary" style="margin-left:27% ;" @click="handleOpen">查看最终评选结果
             </el-button>
         </div>
         <!-- <el-table v-if="isTableVisible" v-loading="loading" @row-click="handleRowClick" stripe
@@ -44,7 +44,7 @@
 </el-table> -->
         <div style="display: flex;">
             <!-- 阶段1显示搜索框 -->
-            <el-input v-if="stage === 1" v-model="searchKey" placeholder="先搜索2025年烂梗再提名(范围默认25年烂梗)" clearable
+            <el-input v-if="stage === 1" v-model="searchKey" placeholder="先搜索本年度烂梗再提名" clearable
                 @keydown.enter="handleSearchMeme">
                 <template #append>
                     <el-button type="primary" @click="handleSearchMeme">
@@ -97,7 +97,7 @@
 
         <!-- 其他阶段显示原有表格 -->
         <el-table v-if="isTableVisible && stage !== 4" v-loading="loading" stripe :data="data.tableData" height="65vh"
-            empty-text="你等了这么久,应该是没有这条烂梗,期待投稿，TOP20评选默认搜索范围是2025年" class="eldtable"
+            empty-text="你等了这么久,应该是没有这条烂梗,期待投稿，TOP20评选默认搜索范围为本年度" class="eldtable"
             :header-cell-style="{ color: '#ff0000', fontSize: '13px', whitespace: 'normal !important' }"
             :cell-style="{}" @row-click="handleRowClick">
             <!-- 根据不同数据源显示不同的序号列 -->
@@ -111,7 +111,7 @@
                 label="&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;可提名的烂梗" />
             <el-table-column label="" align="center" width="85">
                 <template #default="scope">
-                    <el-button type="primary" label="" @click="pick(scope.row)">提名</el-button>
+                    <el-button type="primary" label="" @click.stop="pick(scope.row)">提名</el-button>
                 </template>
             </el-table-column>
             <!-- 根据不同数据源显示不同的次数列 -->
@@ -150,17 +150,17 @@
 
         <el-dialog v-model="pickRule" draggable title="Top20评选规则介绍" width="80%">
             <div style="margin-left: 1%;">
-                <h1>2025年度TOP20烂梗评选规则介绍</h1>
-                <b>欢迎参加2025年度TOP20烂梗评选活动！以下是本次评选的详细规则和流程，请仔细阅读以确保您的参与顺利进行。</b>
+                <h1>年度TOP20烂梗评选规则介绍</h1>
+                <b>欢迎参加年度TOP20烂梗评选活动！以下是本次评选的详细规则和流程，请仔细阅读以确保您的参与顺利进行。</b>
                 <h3>
                     <li>本活动所有用户均可参与</li>
                 </h3>
                 <h2>评选阶段</h2>
                 <ol>
-                    <li><strong>提名阶段（12月1日 - 12月11日）</strong>：用户可以从2025年发布的烂梗中提名自己喜欢的烂梗，每人有10次提名机会。</li>
-                    <li><strong>复选阶段（12月12日 - 12月21日）</strong>：从提名的烂梗中筛选出前100名，用户继续进行投票，每人仍有10次投票机会。</li>
-                    <li><strong>终选阶段（12月22日 - 12月31日）</strong>：从复选阶段的100名烂梗中选出前20名，用户每人有6次投票机会，并需为所投烂梗评分和选择奖项。</li>
-                    <li><strong>公布阶段（2026年1月1日）</strong>：公布最终TOP20烂梗名单及各奖项获奖情况。</li>
+                    <li><strong>提名阶段（12月1日 - 12月11日）</strong>：用户可以从本年度发布的烂梗中提名自己喜欢的烂梗，每人有10次提名机会。</li>
+                    <li><strong>复选阶段（12月12日 - 12月21日）</strong>：从提名的烂梗中筛选出前200名，用户继续进行投票，每人仍有10次投票机会。</li>
+                    <li><strong>终选阶段（12月22日 - 12月31日）</strong>：从复选阶段的200名烂梗中选出前50名，用户每人有6次投票机会，并需为所投烂梗选择奖项。</li>
+                    <li><strong>公布阶段（次年1月1日）</strong>：公布最终TOP20烂梗名单及各奖项获奖情况。</li>
                 </ol>
                 <h2>投票与评分</h2>
                 <ul>
@@ -190,18 +190,18 @@
             <br>
             <el-radio-group v-if="stage === 3" ref="ref2" v-model="awards" size="large">
                 <!-- 1不显示 0显示 -->
-                <el-radio class="elr" :disabled="annualMostPromisingDevelopmentPotential" border value="2025-1"
+                <el-radio class="elr" :disabled="annualMostPromisingDevelopmentPotential" border :value="awardKey(1)"
                     label="年度最具发展力奖🏆"></el-radio>
                 <el-radio class="elr" style="margin-top: 10px;" :disabled="theMostOutstandingStringOfYear" border
-                    value="2025-2" label="年度最具串子奖🏆"></el-radio>
-                <el-radio class="elr" style="margin-top: 10px;" :disabled="annualMostInfluential" border value="2025-3"
+                    :value="awardKey(2)" label="年度最具串子奖🏆"></el-radio>
+                <el-radio class="elr" style="margin-top: 10px;" :disabled="annualMostInfluential" border :value="awardKey(3)"
                     label="年度最具影响力奖🏆"></el-radio>
-                <el-radio class="elr" style="margin-top: 10px;" :disabled="theFunniestOfYear" border value="2025-4"
+                <el-radio class="elr" style="margin-top: 10px;" :disabled="theFunniestOfYear" border :value="awardKey(4)"
                     label="年度最幽默奖🏆"></el-radio>
                 <el-radio class="elr" style="margin-top: 10px;" :disabled="theMostPowerfulFormulaOfYear" border
-                    value="2025-5" label="年度最具公式奖🏆"></el-radio>
+                    :value="awardKey(5)" label="年度最具公式奖🏆"></el-radio>
                 <el-radio class="elr" style="margin-top: 10px;" :disabled="annualMostPhilosophicalAward" border
-                    value="2025-6" label="年度最具哲学奖🏆"></el-radio>
+                    :value="awardKey(6)" label="年度最具哲学奖🏆"></el-radio>
             </el-radio-group>
             <el-divider v-if="stage === 3" />
             <template #footer>
@@ -225,21 +225,19 @@ const isQuery = ref(false);
 const isHot = ref(true);
 const pickRule = ref(false);
 const pickSum = ref(0);
-const stage = (() => {
-    const now = new Date();
-    const year = now.getFullYear();
+const now = new Date();
+const seasonYear = now.getMonth() + 1 === 1 ? now.getFullYear() - 1 : now.getFullYear();
+const awardKey = (n: number) => `${seasonYear}-${n}`;
+
+const stage =  (() => {
     const month = now.getMonth() + 1;
     const day = now.getDate();
-
-    if (year === 2025 && month === 12) {
-        if (day >= 1 && day <= 11) return 1;
-        if (day >= 12 && day <= 21) return 2;
-        if (day >= 22 && day <= 31) return 3;
-    }
-    if (year === 2026) {
-        return 4;
-    }
-    return 4;
+    if (month < 12 && month > 1) return 1;
+    if (month === 12 && day <= 11) return 1;
+    if (month === 12 && day <= 21) return 2;
+    if (month === 12) return 3;
+    if (month === 1) return 4;
+    return 1;
 })();
 const open1 = ref(false)
 const top20 = ref(false)
@@ -251,10 +249,10 @@ const searchKey = ref('')
 const awards = ref()
 // 根据阶段获取localStorage key和初始票数
 const getPickCntKey = () => {
-    if (stage === 1) return "pickCnt-stage1";
-    if (stage === 2) return "pickCnt-stage2";
-    if (stage === 3) return "pickCnt-stage3";
-    return "pickCnt-final";
+    if (stage === 1) return `${seasonYear}-pickCnt-stage1`;
+    if (stage === 2) return `${seasonYear}-pickCnt-stage2`;
+    if (stage === 3) return `${seasonYear}-pickCnt-stage3`;
+    return `${seasonYear}-pickCnt-final`;
 }
 const getMaxPickCnt = () => {
     if (stage === 1 || stage === 2) return 10;
@@ -263,35 +261,28 @@ const getMaxPickCnt = () => {
 }
 const pickCntKey = getPickCntKey();
 const maxPickCnt = getMaxPickCnt();
-const pickCnt = ref(Number(localStorage.getItem(pickCntKey)) || maxPickCnt);
+const pickCnt = ref(Number(localStorage.getItem(pickCntKey) ?? maxPickCnt));
 const isFinish = ref(true);
 const Preloader = () => {
     // 阶段3才需要初始化奖项
     if (stage === 3) {
-        // 2025年度奖项LocalStorage键名改为带年份的命名方式
-        // 2025-1: 年度最具发展力奖
-        if (!localStorage.getItem('2025-1')) {
-            localStorage.setItem('2025-1', '0');
+        if (!localStorage.getItem(awardKey(1))) {
+            localStorage.setItem(awardKey(1), '0');
         }
-        // 2025-2: 年度最具串子奖
-        if (!localStorage.getItem('2025-2')) {
-            localStorage.setItem('2025-2', '0');
+        if (!localStorage.getItem(awardKey(2))) {
+            localStorage.setItem(awardKey(2), '0');
         }
-        // 2025-3: 年度最具影响力奖
-        if (!localStorage.getItem('2025-3')) {
-            localStorage.setItem('2025-3', '0');
+        if (!localStorage.getItem(awardKey(3))) {
+            localStorage.setItem(awardKey(3), '0');
         }
-        // 2025-4: 年度最幽默奖
-        if (!localStorage.getItem('2025-4')) {
-            localStorage.setItem('2025-4', '0');
+        if (!localStorage.getItem(awardKey(4))) {
+            localStorage.setItem(awardKey(4), '0');
         }
-        // 2025-5: 年度最具公式奖
-        if (!localStorage.getItem('2025-5')) {
-            localStorage.setItem('2025-5', '0');
+        if (!localStorage.getItem(awardKey(5))) {
+            localStorage.setItem(awardKey(5), '0');
         }
-        // 2025-6: 年度最具哲学奖
-        if (!localStorage.getItem('2025-6')) {
-            localStorage.setItem('2025-6', '0');
+        if (!localStorage.getItem(awardKey(6))) {
+            localStorage.setItem(awardKey(6), '0');
         }
     }
 
@@ -313,18 +304,18 @@ function openPickDialog() {
 }
 
 // 阶段3才需要奖项状态
-// 年度最具发展力奖 (2025-1)
-const annualMostPromisingDevelopmentPotential = ref(stage === 3 ? localStorage.getItem('2025-1') === '1' : false);
-// 年度最具串子奖 (2025-2)
-const theMostOutstandingStringOfYear = ref(stage === 3 ? localStorage.getItem('2025-2') === '1' : false);
-// 年度最具影响力奖 (2025-3)
-const annualMostInfluential = ref(stage === 3 ? localStorage.getItem('2025-3') === '1' : false);
-// 年度最幽默奖 (2025-4)
-const theFunniestOfYear = ref(stage === 3 ? localStorage.getItem('2025-4') === '1' : false);
-// 年度最具公式奖 (2025-5)
-const theMostPowerfulFormulaOfYear = ref(stage === 3 ? localStorage.getItem('2025-5') === '1' : false);
-// 年度最具哲学奖 (2025-6)
-const annualMostPhilosophicalAward = ref(stage === 3 ? localStorage.getItem('2025-6') === '1' : false);
+// 年度最具发展力奖
+const annualMostPromisingDevelopmentPotential = ref(stage === 3 ? localStorage.getItem(awardKey(1)) === '1' : false);
+// 年度最具串子奖
+const theMostOutstandingStringOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(2)) === '1' : false);
+// 年度最具影响力奖
+const annualMostInfluential = ref(stage === 3 ? localStorage.getItem(awardKey(3)) === '1' : false);
+// 年度最幽默奖
+const theFunniestOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(4)) === '1' : false);
+// 年度最具公式奖
+const theMostPowerfulFormulaOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(5)) === '1' : false);
+// 年度最具哲学奖
+const annualMostPhilosophicalAward = ref(stage === 3 ? localStorage.getItem(awardKey(6)) === '1' : false);
 
 // 对话框标题
 const dialogTitle = computed(() => {
@@ -370,6 +361,7 @@ const data = reactive<{
 const dialogVisible = ref(false);
 
 const selectedRow = ref<any>(null);
+const getBarrageId = (row: any) => row?.barrageId ?? row?.id ?? row?.barrage_id;
 const open = async (row: any) => {
     if (stage === 3 && pickCnt.value <= 1) {
         setTimeout(() => {
@@ -386,9 +378,9 @@ const pick = (row: any) => {
     awards.value = '';
 
     // 第一、二阶段直接提名，第三阶段需要选择奖项
-    if (stage === 3) {
+    if (stage === 3 ) {
         //判断第三阶段票数是否用完
-        if (pickCnt.value <= 1) {
+        if (pickCnt.value <= 0) {
             // 弹窗提示
             ElMessageBox.alert('你已经投过六次票了!', '期待最终评奖结果吧!', {
                 confirmButtonText: 'OK',
@@ -433,36 +425,35 @@ const pickHot = () => {
     // 构造符合后端接口要求的请求数据，只需要barrageId
     const requestData: any = {};
 
-    // 根据不同数据源使用不同的ID字段
-    if (isQuery.value) {
-        // 搜索结果使用id字段
-        requestData.barrageId = selectedRow.value.id;
-    } else {
-        // 提名榜使用barrageId字段
-        requestData.barrageId = selectedRow.value.barrageId;
+    const barrageId = getBarrageId(selectedRow.value);
+    if (barrageId === undefined || barrageId === null || barrageId === '') {
+        ElMessage.error('这条烂梗缺少有效编号，请刷新后重试');
+        dialogVisible.value = false;
+        return;
     }
+    requestData.barrageId = barrageId;
 
     // 第三阶段才传awards
     if (stage === 3 && awards.value) {
         // 根据奖项ID映射为具体的奖项名称
         let awardName = '';
         switch (awards.value) {
-            case '2025-1':
+            case awardKey(1):
                 awardName = '年度最具发展力奖';
                 break;
-            case '2025-2':
+            case awardKey(2):
                 awardName = '年度最具串子奖';
                 break;
-            case '2025-3':
+            case awardKey(3):
                 awardName = '年度最具影响力奖';
                 break;
-            case '2025-4':
+            case awardKey(4):
                 awardName = '年度最幽默奖';
                 break;
-            case '2025-5':
+            case awardKey(5):
                 awardName = '年度最具公式奖';
                 break;
-            case '2025-6':
+            case awardKey(6):
                 awardName = '年度最具哲学奖';
                 break;
             default:
@@ -472,10 +463,6 @@ const pickHot = () => {
     }
 
     httpInstance.post('/machine/hotTop20/pick', requestData).then((res: any) => {
-        if (stage === 3 && awards.value) {
-            localStorage.setItem(awards.value, '1');
-        }
-
         dialogVisible.value = false
         if (res.code == 600) {
             ElMessageBox.alert(res.msg, res.msg, {
@@ -491,6 +478,9 @@ const pickHot = () => {
                 confirmButtonText: 'OK',
             });
             return
+        }
+        if (stage === 3 && awards.value) {
+            localStorage.setItem(awards.value, '1');
         }
         const voteText = stage === 3 ? '六票' : '十票';
         // 修改消息文本，在第三阶段不提及评分
@@ -508,22 +498,22 @@ const pickHot = () => {
         // 第三阶段才更新奖项状态
         if (stage === 3) {
             switch (awards.value) {
-                case '2025-1':  // 年度最具发展力奖
+                case awardKey(1):  // 年度最具发展力奖
                     annualMostPromisingDevelopmentPotential.value = true;
                     break;
-                case '2025-2':  // 年度最具串子奖
+                case awardKey(2):  // 年度最具串子奖
                     theMostOutstandingStringOfYear.value = true;
                     break;
-                case '2025-3':  // 年度最具影响力奖
+                case awardKey(3):  // 年度最具影响力奖
                     annualMostInfluential.value = true;
                     break;
-                case '2025-4':  // 年度最幽默奖
+                case awardKey(4):  // 年度最幽默奖
                     theFunniestOfYear.value = true;
                     break;
-                case '2025-5':  // 年度最具公式奖
+                case awardKey(5):  // 年度最具公式奖
                     theMostPowerfulFormulaOfYear.value = true;
                     break;
-                case '2025-6':  // 年度最具哲学奖
+                case awardKey(6):  // 年度最具哲学奖
                     annualMostPhilosophicalAward.value = true;
                     break;
             }
@@ -775,7 +765,10 @@ const copyText = (row: any, event?: MouseEvent) => {
         // 复制成功，可以显示提示信息
         open2();
         console.log('内容已复制到剪贴板');
-        httpInstance.get(`/machine/addCnt/${row.barrageId}`).then()
+        const barrageId = getBarrageId(row);
+        if (barrageId !== undefined && barrageId !== null && barrageId !== '') {
+            httpInstance.get(`/machine/addCnt/${barrageId}`).then()
+        }
     } catch (err) {
         // 复制失败，可以显示错误信息
         ElNotification({

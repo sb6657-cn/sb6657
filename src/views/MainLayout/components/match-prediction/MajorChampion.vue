@@ -88,7 +88,8 @@ interface PredictionRecord {
 
 const props = defineProps<{
     isTimeValid: boolean,
-    matchId: number
+    matchId: number,
+    fallbackTeams?: Team[]
 }>()
 
 const authStore = useAuthStore()
@@ -122,17 +123,21 @@ const fetchTeams = async () => {
         console.log('获取冠军组队伍数据，matchId:', props.matchId)
         const response = await matchAPI.getMatchTeams(props.matchId, 'champion')
         console.log("获取到的原始数据:", response.data)
-        
-        teams.value = response.data.map((team: any) => ({
+
+        const apiTeams = Array.isArray(response.data) ? response.data.map((team: any) => ({
             id: team.id,
             name: team.teamName,
             logo: team.teamImgUrl
-        }))
+        })) : []
+        teams.value = apiTeams.length > 0 ? apiTeams : [...(props.fallbackTeams ?? [])]
         console.log("处理后的队伍数据:", teams.value)
-        
     } catch (error) {
         console.error('获取队伍数据失败:', error)
-        ElMessage.error('获取队伍数据失败')
+        if (props.fallbackTeams?.length) {
+            teams.value = [...props.fallbackTeams]
+        } else {
+            ElMessage.error('获取队伍数据失败')
+        }
     } finally {
         isLoading.value = false
     }

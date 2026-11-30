@@ -20,6 +20,10 @@
         <p class="sub-info">
             <RouterLink to="/update">网站更新日志</RouterLink>
         </p>
+        <button class="annual-top20-entry" type="button" @click="openAnnualTop20">
+            <strong>年度 TOP20 烂梗评选</strong>
+            <span>立即参与&nbsp;→</span>
+        </button>
         <el-divider />
         <div class="promotion">
             <div class="title">友情推广</div>
@@ -33,6 +37,10 @@
 
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+
+function openAnnualTop20() {
+    window.dispatchEvent(new CustomEvent('open-annual-top20'));
+}
 </script>
 
 <style scoped lang="scss">
@@ -72,6 +80,42 @@ import { RouterLink } from 'vue-router';
 
         &:hover {
             text-decoration: underline;
+        }
+    }
+}
+
+.annual-top20-entry {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    color: var(--body-color);
+    background: transparent;
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+
+    strong {
+        font-weight: 600;
+    }
+
+    span {
+        flex: 0 0 auto;
+        color: #409eff;
+    }
+
+    &:hover,
+    &:focus-visible {
+        outline: none;
+
+        strong,
+        span {
+            color: #66b1ff;
         }
     }
 }
