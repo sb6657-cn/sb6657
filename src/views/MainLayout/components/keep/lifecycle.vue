@@ -1,202 +1,569 @@
 <template>
     <div class="lifecycle">
-        <h2 class="page-title">🧬 梗生命周期看板</h2>
-        <p class="page-sub">
-            每个烂梗都会经历 <b>新生儿 → 爆发期 → 烂大街 → 已入土</b> 四个阶段。点击任意梗查看 <b>DNA 关联图谱</b>——
-            也可以在下方 <b>演变流程</b> 框里输入一个梗 ID/关键词，看它从哪些<b>母体</b>发展而来，又衍生出了哪些新梗。
-        </p>
+        <!-- 页面标题与生命周期介绍 -->
+        <div class="page-header-wrap">
+            <h2 class="page-title">梗生命周期看板与演变世系</h2>
+            <p class="page-sub">
+                每个烂梗都会经历 <b>新生儿 → 爆发期 → 烂大街 → 已入土</b> 四个生命阶段。
+                系统综合 <b>梗龄 (ageDays)</b>、<b>复读热度 (cnt)</b> 与 <b>社区认同 (likes)</b> 动态判定生命阶段；
+                点击任意烂梗即可唤起 <b>DNA 关联拓扑</b> 与 <b>演变世系 (Evolution Flow)</b>，洞悉其从哪些母体脱胎而来，又开枝散叶出哪些衍生变体。
+            </p>
+        </div>
 
-        <!-- DNA Hero Prompt -->
-        <div class="dna-hero" @click="dnaSearchVisible = true">
-            <div class="dna-hero-bg"></div>
-            <div class="dna-hero-content">
-                <span class="dna-hero-icon">🧬</span>
-                <div class="dna-hero-text">
-                    <strong>梗 DNA 关联图谱 — 点击这里探索</strong>
-                    <span>搜索任意烂梗，查看它的 DNA 关联图谱</span>
+        <!-- 演变流程与 DNA 实时溯源控制台 (Hero Console) -->
+        <div class="evolution-console-card">
+            <div class="console-glow-bg"></div>
+            <div class="console-body">
+                <div class="console-main-input">
+                    <div class="input-icon"><el-icon><Search /></el-icon></div>
+                    <el-input
+                        v-model="quickSearchKey"
+                        placeholder="输入烂梗关键词、ID 或粘贴任意弹幕文本，立即追踪演变世系..."
+                        size="large"
+                        clearable
+                        class="console-input"
+                        @keyup.enter="handleConsoleSearch"
+                    >
+                        <template #append>
+                            <el-button type="primary" :loading="quickSearching" @click="handleConsoleSearch">
+                                演变溯源
+                            </el-button>
+                        </template>
+                    </el-input>
                 </div>
-                <span class="dna-hero-arrow">→</span>
+                <div class="console-actions">
+                    <el-button class="action-btn glow-teal" size="small" @click="traceLatestMeme" :loading="loadingLatest">
+                        一键追踪最新梗
+                    </el-button>
+                    <el-button class="action-btn glow-orange" size="small" @click="traceHotBoomMeme">
+                        追踪爆发期热梗
+                    </el-button>
+                    <el-button class="action-btn glow-purple" size="small" @click="traceRandomMeme">
+                        随机穿梭探索
+                    </el-button>
+                    <el-button class="action-btn glow-blue" size="small" @click="dnaSearchVisible = true">
+                        DNA 深度检索
+                    </el-button>
+                </div>
             </div>
         </div>
 
         <!-- DNA Search Dialog -->
-        <el-dialog v-model="dnaSearchVisible" title="🧬 搜索烂梗查看 DNA 关联" width="500px" :close-on-click-modal="true">
-            <el-input v-model="dnaSearchKey" placeholder="输入烂梗关键词搜索..." clearable @keyup.enter="dnaDoSearch" @clear="dnaSearchResults = []">
-                <template #append>
-                    <el-button @click="dnaDoSearch" :loading="dnaSearching">搜索</el-button>
-                </template>
-            </el-input>
-            <div v-if="dnaSearching" class="dna-search-loading">搜索中…</div>
-            <ul v-else-if="dnaSearchResults.length" class="dna-search-list">
-                <li v-for="r in dnaSearchResults" :key="r.id" class="dna-search-item" @click="openDna(r.id); dnaSearchVisible = false">
-                    <span class="dna-search-text">{{ r.barrage }}</span>
-                    <span class="dna-search-cnt">复{{ r.cnt }}</span>
-                </li>
-            </ul>
-            <div v-else-if="dnaSearchKey && !dnaSearching" class="dna-search-empty">没有找到相关烂梗</div>
+        <el-dialog v-model="dnaSearchVisible" title="搜索烂梗查看演变与 DNA 关联" width="560px" :close-on-click-modal="true" class="cyber-dialog">
+            <div class="search-dialog-inner">
+                <div class="quick-pick-bar">
+                    <span class="quick-label">快捷操作：</span>
+                    <el-button link type="primary" size="small" @click="traceLatestMeme(); dnaSearchVisible = false">
+                        [最新入库梗一键溯源]
+                    </el-button>
+                    <el-button link type="warning" size="small" @click="traceHotBoomMeme(); dnaSearchVisible = false">
+                        [当前爆发热梗]
+                    </el-button>
+                </div>
+                <el-input
+                    v-model="dnaSearchKey"
+                    placeholder="输入烂梗关键词搜索 (如: 玩机器、这波属于是、急了)..."
+                    clearable
+                    size="large"
+                    @keyup.enter="dnaDoSearch"
+                    @clear="dnaSearchResults = []"
+                >
+                    <template #append>
+                        <el-button @click="dnaDoSearch" :loading="dnaSearching">搜索</el-button>
+                    </template>
+                </el-input>
+                <div v-if="dnaSearching" class="dna-search-loading">
+                    <div class="mini-spinner"></div>
+                    <span>基因库比对搜索中…</span>
+                </div>
+                <ul v-else-if="dnaSearchResults.length" class="dna-search-list">
+                    <li v-for="r in dnaSearchResults" :key="r.id" class="dna-search-item" @click="openDna(r.id); dnaSearchVisible = false">
+                        <div class="dna-item-left">
+                            <span class="dna-search-id">#{{ r.id }}</span>
+                            <span class="dna-search-text" :title="r.barrage">{{ r.barrage }}</span>
+                        </div>
+                        <div class="dna-item-right">
+                            <span class="dna-search-cnt">复{{ r.cnt }}</span>
+                            <el-button link size="small" type="primary">穿梭追踪 →</el-button>
+                        </div>
+                    </li>
+                </ul>
+                <div v-else-if="dnaSearchKey && !dnaSearching" class="dna-search-empty">
+                    <div class="empty-icon-text">[无匹配]</div>
+                    <p>未在历史库中匹配到相关词条，可尝试换个关键词或直接在控制台粘贴文本即时测序分析。</p>
+                </div>
+            </div>
         </el-dialog>
 
-        <div v-if="dashLoading" class="loading"><div class="spinner"></div></div>
+        <!-- Loading State -->
+        <div v-if="dashLoading" class="loading">
+            <div class="spinner"></div>
+            <p>正在同步生命周期全域数据...</p>
+        </div>
         <template v-else>
-            <!-- Stage Timeline -->
-            <div class="stage-timeline">
-                <div v-for="(s, i) in timeline" :key="s.key" class="timeline-node" :class="'node-' + s.key" :style="{ animationDelay: i * 0.12 + 's' }">
-                    <div class="node-icon">{{ s.icon }}</div>
-                    <div class="node-label">{{ s.name }}</div>
-                    <div class="node-count" :class="{ zero: stageCount(s.key) === 0 }">{{ stageCount(s.key) }}</div>
+            <!-- Stage Timeline (强化四阶段展示与判定依据) -->
+            <div class="stage-timeline-container">
+                <div class="timeline-header-tip">
+                    <span class="tip-badge">判定体系</span>
+                    <span class="tip-text">鼠标悬停阶段节点可查看算法判定依据，点击可锚点直达对应阶段：</span>
+                </div>
+                <div class="stage-timeline">
+                    <div
+                        v-for="(s, i) in timeline"
+                        :key="s.key"
+                        class="timeline-node"
+                        :class="'node-' + s.key"
+                        :style="{ animationDelay: i * 0.12 + 's' }"
+                        @click="scrollToStage(s.key)"
+                    >
+                        <el-popover placement="bottom" :width="320" trigger="hover">
+                            <template #reference>
+                                <div class="node-interactive-wrap">
+                                    <div class="node-icon"><span class="stage-code-pill">{{ s.code }}</span></div>
+                                    <div class="node-label">{{ s.name }}</div>
+                                    <div class="node-badge-hint">{{ STAGE_CRITERIA[s.key]?.badge }}</div>
+                                    <div class="node-count" :class="{ zero: stageCount(s.key) === 0 }">
+                                        {{ stageCount(s.key) }} <span class="count-unit">条</span>
+                                    </div>
+                                </div>
+                            </template>
+                            <template #default>
+                                <div class="criteria-popover">
+                                    <div class="crit-title" :style="{ color: STAGE_CRITERIA[s.key]?.color }">
+                                        {{ s.name }} · 阶段判定依据
+                                    </div>
+                                    <div class="crit-desc">{{ STAGE_CRITERIA[s.key]?.desc }}</div>
+                                    <el-divider style="margin: 8px 0" />
+                                    <div class="crit-rule-item">
+                                        <span class="crit-label">算法规则：</span>
+                                        <span class="crit-val">{{ STAGE_CRITERIA[s.key]?.rule }}</span>
+                                    </div>
+                                    <div class="crit-action">
+                                        <el-button size="small" type="primary" link @click="scrollToStage(s.key)">
+                                            定位至该阶段列表 ↓
+                                        </el-button>
+                                    </div>
+                                </div>
+                            </template>
+                        </el-popover>
+                    </div>
                 </div>
             </div>
 
             <!-- Stage Panels (infinite scroll per panel) -->
             <div class="stage-grid">
-                <section v-for="stage in timeline" :key="stage.key" class="stage-panel" :class="'panel-' + stage.key.toLowerCase()">
-                    <h3 class="panel-header" :class="'hdr-' + stage.key">
-                        <span class="hdr-icon">{{ stage.icon }}</span>
-                        <span>{{ stage.name }}</span>
+                <section
+                    v-for="stage in timeline"
+                    :key="stage.key"
+                    :id="'panel-anchor-' + stage.key"
+                    class="stage-panel"
+                    :class="'panel-' + stage.key.toLowerCase()"
+                >
+                    <div class="panel-header" :class="'hdr-' + stage.key">
+                        <div class="panel-title-left">
+                            <span class="hdr-code-badge">{{ stage.code }}</span>
+                            <span class="hdr-name">{{ stage.name }}</span>
+                            <span class="hdr-criterion-tag">{{ STAGE_CRITERIA[stage.key]?.badge }}</span>
+                        </div>
                         <span class="hdr-count">{{ stageCount(stage.key) }}</span>
-                    </h3>
+                    </div>
+
                     <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)">
                         <ul class="meme-list">
-                            <li v-for="m in panels[stage.key].items" :key="m.barrageId" class="meme-item" @click="openDna(m.barrageId)">
-                                <el-popover v-if="m.tags || m.submitTime" placement="top" :width="'auto'" trigger="hover">
+                            <li
+                                v-for="m in panels[stage.key].items"
+                                :key="m.barrageId"
+                                class="meme-item"
+                                @click="openDna(m.barrageId)"
+                            >
+                                <el-popover placement="top" :width="300" trigger="hover">
                                     <template #default>
-                                        <div v-if="m.tags" class="tag-list">
-                                            <div v-for="item in getDisplayTags(m.tags, allTags)" :key="item.label">
-                                                <el-tag round effect="dark" class="tag-item">
-                                                    <div class="tag-icon-wrapper">
-                                                        <img v-if="item.iconUrl" :src="item.iconUrl" class="tag-icon" />
-                                                        <span class="tag-label">{{ item.label }}</span>
-                                                    </div>
-                                                </el-tag>
+                                        <div class="meme-hover-card">
+                                            <div class="hover-head">
+                                                <span class="hover-id">#{{ m.barrageId }}</span>
+                                                <span class="hover-stage" :style="{ color: STAGE_CRITERIA[stage.key]?.color }">
+                                                    {{ stage.name }}
+                                                </span>
+                                            </div>
+                                            <div class="hover-text">{{ m.barrage }}</div>
+                                            <div v-if="m.tags" class="tag-list">
+                                                <div v-for="item in getDisplayTags(m.tags, allTags)" :key="item.label">
+                                                    <el-tag round effect="dark" class="tag-item" size="small">
+                                                        <div class="tag-icon-wrapper">
+                                                            <img v-if="item.iconUrl" :src="item.iconUrl" class="tag-icon" />
+                                                            <span class="tag-label">{{ item.label }}</span>
+                                                        </div>
+                                                    </el-tag>
+                                                </div>
+                                            </div>
+                                            <div class="hover-stats">
+                                                <span class="stat-pill">复读 {{ m.cnt }} 次</span>
+                                                <span class="stat-pill">获赞 {{ m.likes || 0 }}</span>
+                                                <span class="stat-pill">梗龄 {{ getAgeText(m.submitTime) }}</span>
+                                            </div>
+                                            <div v-if="m.submitTime" class="submit-time">投稿于 {{ fmtDate(m.submitTime) }}</div>
+                                            <div class="hover-footer-action">
+                                                <el-button type="primary" size="small" link @click.stop="openDna(m.barrageId)">
+                                                    开启演变穿梭追踪 →
+                                                </el-button>
                                             </div>
                                         </div>
-                                        <div v-if="m.submitTime" class="submit-time">📅 {{ fmtDate(m.submitTime) }}</div>
                                     </template>
                                     <template #reference>
-                                        <span class="meme-text">{{ m.barrage }}</span>
+                                        <div class="meme-content-wrap">
+                                            <span class="meme-text">{{ m.barrage }}</span>
+                                        </div>
                                     </template>
                                 </el-popover>
-                                <span v-else class="meme-text">{{ m.barrage }}</span>
+
                                 <div class="meme-meta">
-                                    <span>复{{ m.cnt }}</span>
-                                    <el-popover placement="bottom" trigger="hover" :width="200" :show-after="200">
-                                        <div class="dna-tip">🧬 点击查看烂梗 DNA 关联图谱</div>
-                                        <template #reference>
-                                            <span class="dna-badge">🔬DNA</span>
-                                        </template>
-                                    </el-popover>
+                                    <div class="meta-row">
+                                        <span class="meta-cnt" title="累计复读次数">复{{ m.cnt }}</span>
+                                        <span class="meta-age" :title="'梗龄：' + getAgeText(m.submitTime)">{{ getAgeText(m.submitTime) }}</span>
+                                    </div>
+                                    <el-tooltip content="点击查看母体/衍生演变世系与 DNA 图谱" placement="left" :show-after="300">
+                                        <span class="dna-badge" @click.stop="openDna(m.barrageId)">
+                                            演变
+                                        </span>
+                                    </el-tooltip>
                                 </div>
                             </li>
                         </ul>
                         <div v-if="panels[stage.key].loading" class="panel-loading"><div class="mini-spinner"></div></div>
                         <div v-else-if="panels[stage.key].isLast && panels[stage.key].items.length" class="panel-end">— 到底了 —</div>
-                        <div v-else-if="!panels[stage.key].items.length && !panels[stage.key].loading" class="panel-empty">暂无</div>
+                        <div v-else-if="!panels[stage.key].items.length && !panels[stage.key].loading" class="panel-empty">暂无数据</div>
                         <div :ref="(el) => setSentinelRef(stage.key, el)" class="sentinel"></div>
                     </div>
                 </section>
             </div>
         </template>
 
-        <!-- DNA Dialog: ECharts 力导向图 -->
-        <el-dialog  draggable  v-model="dnaVisible" :title="`🧬 梗 DNA 关联图谱 #${dnaCenterId}`" width="95%" top="5vh" :close-on-click-modal="true" @close="onDnaDialogClose">
-            <div v-if="dnaLoading" class="dna-loading">
-                <div class="helix"><span v-for="n in 6" :key="n" class="helix-dot" :style="{ animationDelay: n * 0.15 + 's' }"></span></div>
-                <div>分析关联中…</div>
-            </div>
-            <div v-else-if="!dnaGraphData || !dnaGraphData.edges.length" class="empty">暂无关联梗，这个梗还很孤独 🥲</div>
-            <div v-else class="dna-graph-layout">
-                <div id="dna-echarts" class="dna-echarts-container"></div>
-                <div class="dna-sidebar">
-                    <div v-if="selectedNode" class="dna-info-card">
-                        <div class="info-header">
-                            <span class="info-id">#{{ selectedNode.id }}</span>
-                            <el-button link size="small" @click="selectedNode = null">✕</el-button>
-                        </div>
-                        <div class="info-text">{{ selectedNode.text }}</div>
-                        <div class="info-meta" v-if="selectedNode.submitTime">📅 {{ selectedNode.submitTime }}</div>
-                        <el-divider style="margin:8px 0" />
-                        <div class="info-row"><span class="info-label">关键词</span><span class="info-value">{{ (selectedNode.keywords || []).join('、') || '—' }}</span></div>
-                        <div class="info-row"><span class="info-label">固定片段</span><span class="info-value">{{ (selectedNode.fixedParts || []).join(' / ') || '—' }}</span></div>
-                        <div class="info-row"><span class="info-label">可变槽位</span><span class="info-value">{{ formatSlots((selectedNode as any).slots) }}</span></div>
-                        <div class="info-row"><span class="info-label">结构模板</span><span class="info-value info-pattern">{{ formatTemplate(selectedNode.template) }}</span></div>
-                        <div class="info-row"><span class="info-label">语义骨架</span><span class="info-value info-pattern">{{ formatSkeleton(selectedNode.sentenceSkeleton) }}</span></div>
-                        <div class="info-row"><span class="info-label">锚点</span><span class="info-value">{{ (selectedNode.anchors || []).join('、') || '—' }}</span></div>
+        <!-- DNA & Evolution Dialog: 核心演变流与拓扑穿梭弹窗 -->
+        <el-dialog
+            draggable
+            v-model="dnaVisible"
+            width="96%"
+            top="4vh"
+            :close-on-click-modal="true"
+            @close="onDnaDialogClose"
+            class="dna-evolution-dialog"
+        >
+            <template #header>
+                <div class="dialog-header-custom">
+                    <div class="dialog-title-group">
+                        <span class="dialog-badge">[DNA]</span>
+                        <span class="dialog-title">梗 DNA 与演变世系追踪</span>
+                        <span class="dialog-center-id" v-if="dnaCenterId">#{{ dnaCenterId }}</span>
                     </div>
-                    <div v-else class="dna-hint">👆 点击节点查看梗详情</div>
-                </div>
-            </div>
-            <div v-if="dnaGraphData && dnaGraphData.edges.length" class="dna-legend">
-                <div class="legend-header">关系类型过滤</div>
-                <div class="legend-items">
-                    <label v-for="t in legendTypes" :key="t.value" class="legend-checkbox">
-                        <input type="checkbox" v-model="t.checked" @change="applyFilter" />
-                        <span class="legend-dot" :style="{ background: t.color }"></span>
-                        {{ t.label }}
-                    </label>
-                </div>
-                <span class="legend-hint">双击节点以它为中心重新查询</span>
-            </div>
 
-            <!-- 演变流程：DNA 力导向图下方，按投稿时间纵轴展示母体 → 当前 → 衍生 -->
-            <section class="evolution-block" v-if="dnaGraphData">
-                <header class="evolution-block-header">
-                    <div>
-                        <div class="evolution-block-title">🌿 演变流程 · #{{ evolutionCenterId || dnaCenterId }}</div>
-                        <div class="evolution-block-sub" v-if="evolutionLoading">正在拉取母体和衍生梗…</div>
-                        <div class="evolution-block-sub" v-else-if="evolutionError">{{ evolutionError }}</div>
-                        <div class="evolution-block-sub" v-else-if="evolutionGraph">
-                            {{ evolutionGraph.ancestors?.length || 0 }} 个母体
-                            <span class="dot">·</span>
-                            {{ evolutionGraph.descendants?.length || 0 }} 个衍生梗
-                            <span class="dot" v-if="evolutionGraph.truncated">·</span>
-                            <span v-if="evolutionGraph.truncated" class="warn">结果较多，已截断</span>
-                            <span class="dot" v-if="evolutionTotalNodes() <= 3">·</span>
-                            <span v-if="evolutionTotalNodes() <= 3">节点较少，已切换横向展示</span>
-                        </div>
-                    </div>
-                    <div class="evolution-block-actions">
-                        <el-button link size="small" @click="refreshEvolution()">刷新</el-button>
-                    </div>
-                </header>
-
-                <div v-if="evolutionLoading" class="evolution-loading"><div class="spinner"></div></div>
-                <div v-else-if="evolutionGraph">
-                    <!-- 节点 ≤3 时用横向卡片，更易读 -->
-                    <div v-if="evolutionTotalNodes() <= 3" class="evolution-flow">
-                        <div class="flow-rail" :class="{ 'rail-empty': evolutionTotalNodes() === 0 }">
-                            <div
-                                v-for="(node, i) in evolutionFlowNodes()"
-                                :key="node.id + '-' + i"
-                                class="flow-node"
-                                :class="flowNodeClass(node, i)"
-                                @click="onEvolutionNodeClick(node.id)"
+                    <!-- 穿梭历史轨迹导航 (Breadcrumbs) -->
+                    <div class="shuttle-breadcrumbs" v-if="shuttleHistory.length > 0">
+                        <span class="trail-label">穿梭轨迹：</span>
+                        <div class="trail-chips">
+                            <span
+                                v-for="(hist, idx) in shuttleHistory"
+                                :key="hist.id + '-' + idx"
+                                class="trail-chip"
+                                @click="shuttleJump(idx)"
+                                :title="'点击回跳到 #' + hist.id"
                             >
-                                <div class="flow-node-tag">{{ flowNodeTag(node, i) }}</div>
-                                <div class="flow-node-id">#{{ node.id }}</div>
-                                <div class="flow-node-text" :title="node.text">{{ truncateFlowText(node.text) }}</div>
-                                <div class="flow-node-time" v-if="node.submitTime">📅 {{ fmtDate(node.submitTime) }}</div>
+                                #{{ hist.id }} {{ truncateFlowText(hist.text, 10) }}
+                                <span class="trail-sep">→</span>
+                            </span>
+                            <span class="trail-chip active">#{{ dnaCenterId }} (当前)</span>
+                        </div>
+                        <el-button link size="small" type="primary" class="back-btn" @click="shuttleBack">
+                            ↩ 返回上一站
+                        </el-button>
+                    </div>
+
+                    <!-- 弹窗内快捷切换模式 Tab -->
+                    <div class="dialog-view-tabs">
+                        <el-radio-group v-model="activeViewTab" size="small">
+                            <el-radio-button label="flow">演变世系流 (Flow)</el-radio-button>
+                            <el-radio-button label="topology">DNA 拓扑网 (Graph)</el-radio-button>
+                        </el-radio-group>
+                    </div>
+                </div>
+            </template>
+
+            <!-- Loading overlay -->
+            <div v-if="dnaLoading || evolutionLoading" class="dna-loading">
+                <div class="helix">
+                    <span v-for="n in 6" :key="n" class="helix-dot" :style="{ animationDelay: n * 0.15 + 's' }"></span>
+                </div>
+                <div class="loading-text">
+                    正在测序 DNA 基因并溯源演变链路...
+                    <span class="loading-sub">解析模板、骨架槽位、谐音变体与衍生世代</span>
+                </div>
+            </div>
+
+            <!-- View 1: 演变世系流 (Evolution Flow) -->
+            <div v-show="!dnaLoading && !evolutionLoading && activeViewTab === 'flow'" class="evolution-flow-container">
+                <!-- 演变状态与操作头部 -->
+                <div class="flow-summary-bar">
+                    <div class="summary-left">
+                        <span class="status-indicator live"></span>
+                        <span class="summary-stat">
+                            <b>{{ currentAncestors.length }}</b> 个母体源头
+                            <span class="split">|</span>
+                            <b>{{ currentDescendants.length }}</b> 个衍生后代
+                        </span>
+                        <el-tag v-if="evolutionGraph?.truncated" type="warning" size="small" effect="dark" class="summary-tag">
+                            结果较多已截断
+                        </el-tag>
+                        <el-tag v-if="isFreshMemeDetected" type="success" size="small" effect="dark" class="summary-tag">
+                            [实时动态] 已启动即时动态推导
+                        </el-tag>
+                    </div>
+
+                    <div class="summary-right">
+                        <el-radio-group v-model="flowDisplayMode" size="small" class="mode-switch">
+                            <el-radio-button label="cards">亲缘卡片链</el-radio-button>
+                            <el-radio-button label="timeline">时间流向图</el-radio-button>
+                        </el-radio-group>
+                        <el-button link size="small" @click="refreshEvolution()">重新测序</el-button>
+                    </div>
+                </div>
+
+                <!-- 模式 A: 亲缘卡片链 (母体 ← 当前中心 → 衍生) -->
+                <div v-if="flowDisplayMode === 'cards'" class="evolution-columns-layout">
+                    <!-- Column 1: ◀️ 母体来源（Ancestors / 启发源） -->
+                    <div class="evo-column column-ancestors">
+                        <div class="column-header">
+                            <div class="col-title">
+                                <span class="col-icon">&lt;</span>
+                                <span>母体启发源 (Ancestors)</span>
+                            </div>
+                            <span class="col-badge">{{ currentAncestors.length }}</span>
+                        </div>
+
+                        <div class="column-cards-scroll">
+                            <!-- 有母体卡片列表 -->
+                            <div
+                                v-for="item in currentAncestors"
+                                :key="'anc-' + item.id"
+                                class="evolution-card card-ancestor"
+                                @click="shuttleTo(item.id, item.text)"
+                            >
+                                <div class="card-top-row">
+                                    <span class="card-id">#{{ item.id }}</span>
+                                    <div
+                                        class="mutation-tag"
+                                        :style="{ background: item.mutationInfo.color + '22', color: item.mutationInfo.color, borderColor: item.mutationInfo.color }"
+                                        :title="item.mutationInfo.desc"
+                                    >
+                                        {{ item.mutationInfo.label }}
+                                    </div>
+                                    <span class="card-time" v-if="item.submitTime">{{ fmtDate(item.submitTime) }}</span>
+                                </div>
+                                <div class="card-text" :title="item.text">{{ item.text }}</div>
+                                <div class="card-evidence-box">
+                                    <span class="evi-score">匹配 {{ (item.edgeScore * 100).toFixed(0) }}%</span>
+                                    <span class="evi-highlight" v-if="item.mutationInfo.highlight">{{ item.mutationInfo.highlight }}</span>
+                                </div>
+                                <div class="card-bottom-action">
+                                    <span class="shuttle-prompt">点击以此母体为中心穿梭 →</span>
+                                </div>
+                            </div>
+
+                            <!-- 优雅容错与原初感知：无上游母体时的展示 -->
+                            <div v-if="currentAncestors.length === 0" class="graceful-empty-box root-box">
+                                <div class="empty-badge">原初创世母体 (Root Origin)</div>
+                                <div class="empty-desc">
+                                    此梗在当前社区数据中具备<b>开创性</b>，作为该模板的原初源头存在，暂未检测到更早的启发母体。
+                                </div>
+                                <div class="empty-sub">
+                                    它正作为始祖基因，向后续衍生版本辐射文化影响力。
+                                </div>
                             </div>
                         </div>
-                        <div v-if="evolutionTotalNodes() === 0" class="flow-empty">暂无母体或衍生梗</div>
                     </div>
-                    <!-- 节点 >3 时用流程图：纵轴 = 投稿时间 -->
-                    <div v-else class="evolution-chart-wrap">
-                        <div id="evolution-echarts" class="evolution-echarts"></div>
-                        <div class="evolution-chart-hint">
-                            <span class="hint-axis">↑ 最早母体</span>
-                            <span class="hint-axis">↓ 最新衍生</span>
-                            <span class="hint-line">── DERIVED_FROM（衍生自）</span>
-                            <span class="hint-line dashed">╌╌ PARENT_OF（父梗）</span>
+
+                    <!-- Column 2: 当前核心梗 (Center Focus) -->
+                    <div class="evo-column column-center">
+                        <div class="column-header center-header">
+                            <div class="col-title">
+                                <span class="col-icon">[核心]</span>
+                                <span>当前追踪核心 (Pivot Center)</span>
+                            </div>
+                            <span class="col-badge center-badge">#{{ dnaCenterId }}</span>
+                        </div>
+
+                        <div class="center-focus-card">
+                            <div class="focus-pulse-halo"></div>
+                            <div class="focus-card-inner">
+                                <div class="focus-head">
+                                    <span class="focus-id-tag">#{{ centerNodeData?.id || dnaCenterId }}</span>
+                                    <span class="focus-time" v-if="centerNodeData?.submitTime">{{ fmtDate(centerNodeData.submitTime) }}</span>
+                                </div>
+                                <div class="focus-text">
+                                    {{ centerNodeData?.text || '加载中...' }}
+                                </div>
+                                <el-divider style="margin: 10px 0" />
+                                <div class="dna-feature-list">
+                                    <div class="feature-item" v-if="centerNodeData?.template">
+                                        <span class="feat-label">结构模板</span>
+                                        <span class="feat-val template-code">{{ formatTemplate(centerNodeData.template) }}</span>
+                                    </div>
+                                    <div class="feature-item" v-if="centerNodeData?.sentenceSkeleton">
+                                        <span class="feat-label">语法骨架</span>
+                                        <span class="feat-val">{{ formatSkeleton(centerNodeData.sentenceSkeleton) }}</span>
+                                    </div>
+                                    <div class="feature-item" v-if="centerNodeData?.fixedParts?.length">
+                                        <span class="feat-label">固定片段</span>
+                                        <span class="feat-val">{{ centerNodeData.fixedParts.join(' / ') }}</span>
+                                    </div>
+                                    <div class="feature-item" v-if="centerNodeData?.slots?.length">
+                                        <span class="feat-label">可变槽位</span>
+                                        <span class="feat-val slot-val">{{ formatSlots(centerNodeData.slots) }}</span>
+                                    </div>
+                                    <div class="feature-item" v-if="centerNodeData?.keywords?.length">
+                                        <span class="feat-label">基因关键词</span>
+                                        <span class="feat-val kw-val">{{ centerNodeData.keywords.join('、') }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Column 3: ▶️ 衍生后代（Descendants / 变体扩展） -->
+                    <div class="evo-column column-descendants">
+                        <div class="column-header">
+                            <div class="col-title">
+                                <span class="col-icon">&gt;</span>
+                                <span>衍生变体后代 (Descendants)</span>
+                            </div>
+                            <span class="col-badge">{{ currentDescendants.length }}</span>
+                        </div>
+
+                        <div class="column-cards-scroll">
+                            <!-- 有衍生后代卡片列表 -->
+                            <div
+                                v-for="item in currentDescendants"
+                                :key="'desc-' + item.id"
+                                class="evolution-card card-descendant"
+                                @click="shuttleTo(item.id, item.text)"
+                            >
+                                <div class="card-top-row">
+                                    <span class="card-id">#{{ item.id }}</span>
+                                    <div
+                                        class="mutation-tag"
+                                        :style="{ background: item.mutationInfo.color + '22', color: item.mutationInfo.color, borderColor: item.mutationInfo.color }"
+                                        :title="item.mutationInfo.desc"
+                                    >
+                                        {{ item.mutationInfo.label }}
+                                    </div>
+                                    <span class="card-time" v-if="item.submitTime">{{ fmtDate(item.submitTime) }}</span>
+                                </div>
+                                <div class="card-text" :title="item.text">{{ item.text }}</div>
+                                <div class="card-evidence-box">
+                                    <span class="evi-score">亲缘 {{ (item.edgeScore * 100).toFixed(0) }}%</span>
+                                    <span class="evi-highlight" v-if="item.mutationInfo.highlight">{{ item.mutationInfo.highlight }}</span>
+                                </div>
+                                <div class="card-bottom-action">
+                                    <span class="shuttle-prompt">点击以此后代为中心穿梭 →</span>
+                                </div>
+                            </div>
+
+                            <!-- 优雅容错与最新梗感知：无衍生时的展示 -->
+                            <div v-if="currentDescendants.length === 0" class="graceful-empty-box frontier-box">
+                                <div class="empty-badge">演化前沿分支 (Evolution Frontier)</div>
+                                <div class="empty-desc">
+                                    该梗目前处于进化链条的<b>最前沿</b>，正在社区中处于萌芽或爆发扩散期，尚未记录到二创衍生分支。
+                                </div>
+                                <div class="empty-sub">
+                                    你可以根据其句式模板，在社区贴吧或造梗 Agent 创作该梗的首个衍生变体！
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </section>
+
+                <!-- 模式 B: 时间流向流程图 (Timeline Chart) -->
+                <div v-show="flowDisplayMode === 'timeline'" class="evolution-chart-wrap">
+                    <div id="evolution-echarts" class="evolution-echarts"></div>
+                    <div class="evolution-chart-hint">
+                        <span class="hint-axis">↑ 最早母体源头</span>
+                        <span class="hint-axis">↓ 最新衍生变体</span>
+                        <span class="hint-line">── 衍生关系</span>
+                        <span class="hint-hint">提示：点击图内任意矩形节点，即可以此节点为中心重新穿梭追踪</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View 2: DNA 拓扑网 (Topology Graph) -->
+            <div v-show="!dnaLoading && !evolutionLoading && activeViewTab === 'topology'" class="dna-topology-container">
+                <div v-if="dnaGraphData && dnaGraphData.edges.length" class="dna-graph-layout">
+                    <div id="dna-echarts" class="dna-echarts-container"></div>
+                    <div class="dna-sidebar">
+                        <div v-if="selectedNode" class="dna-info-card">
+                            <div class="info-header">
+                                <span class="info-id">#{{ selectedNode.id }}</span>
+                                <el-button link size="small" @click="selectedNode = null"><el-icon><Close /></el-icon></el-button>
+                            </div>
+                            <div class="info-text">{{ selectedNode.text }}</div>
+                            <div class="info-meta" v-if="selectedNode.submitTime">{{ selectedNode.submitTime }}</div>
+                            <el-divider style="margin:8px 0" />
+                            <div class="info-row"><span class="info-label">关键词</span><span class="info-value">{{ (selectedNode.keywords || []).join('、') || '—' }}</span></div>
+                            <div class="info-row"><span class="info-label">固定片段</span><span class="info-value">{{ (selectedNode.fixedParts || []).join(' / ') || '—' }}</span></div>
+                            <div class="info-row"><span class="info-label">可变槽位</span><span class="info-value">{{ formatSlots((selectedNode as any).slots) }}</span></div>
+                            <div class="info-row"><span class="info-label">结构模板</span><span class="info-value info-pattern">{{ formatTemplate(selectedNode.template) }}</span></div>
+                            <div class="info-row"><span class="info-label">语义骨架</span><span class="info-value info-pattern">{{ formatSkeleton(selectedNode.sentenceSkeleton) }}</span></div>
+                            <div class="info-action">
+                                <el-button type="primary" size="small" @click="shuttleTo(selectedNode.id, selectedNode.text)">
+                                    以此节点为中心穿梭
+                                </el-button>
+                            </div>
+                        </div>
+                        <div v-else class="dna-hint">
+                            点击拓扑节点查看详情，双击节点直接穿梭追踪
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 拓扑孤立时的优雅展示（绝不展示“暂无关联梗这个梗很孤独”） -->
+                <div v-else class="dna-single-genomic-card">
+                    <div class="single-card-inner">
+                        <div class="dna-pulse-icon">[DNA]</div>
+                        <h3 class="single-title">单体原初基因图谱 · 独立演化模式</h3>
+                        <p class="single-desc">
+                            该烂梗目前保持着独立的原初基因结构。我们已提取其实时模板与骨架特征；
+                            由于其高原创度或刚入库发酵，当前拓扑网尚未形成稠密连接。你可以切换至 <b>演变世系流</b> 查看推导关系，或在全库中检索匹配。
+                        </p>
+                        <div class="single-features" v-if="centerNodeData">
+                            <span class="tag-pill">模板：{{ formatTemplate(centerNodeData.template) }}</span>
+                            <span class="tag-pill">骨架：{{ formatSkeleton(centerNodeData.sentenceSkeleton) }}</span>
+                        </div>
+                        <div class="single-actions">
+                            <el-button type="primary" @click="activeViewTab = 'flow'">
+                                前往演变世系流查看
+                            </el-button>
+                            <el-button @click="traceLatestMeme">
+                                比对最新入库梗
+                            </el-button>
+                        </div>
+                    </div>
+                </div>
+
+                <div v-if="dnaGraphData && dnaGraphData.edges.length" class="dna-legend">
+                    <div class="legend-header">关系类型过滤</div>
+                    <div class="legend-items">
+                        <label v-for="t in legendTypes" :key="t.value" class="legend-checkbox">
+                            <input type="checkbox" v-model="t.checked" @change="applyFilter" />
+                            <span class="legend-dot" :style="{ background: t.color }"></span>
+                            {{ t.label }}
+                        </label>
+                    </div>
+                    <span class="legend-hint">提示：双击节点即可以此梗为中心重新穿梭追踪</span>
+                </div>
+            </div>
         </el-dialog>
     </div>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { useThemeStore } from '@/stores/themeStore';
 import { API } from '@/constants/backend';
 import { get, post } from '@/apis/httpInstance';
@@ -204,42 +571,87 @@ import { useMemeTagsStore } from '@/stores/memeTags';
 import { getDisplayTags } from '@/utils/tags';
 import type { getMemeTags as memeTag } from '@/types/meme';
 import * as echarts from 'echarts';
-import { getMemeDnaGraphV6, getMemeDnaEvolutionV6 } from '@/apis/memeDnaV6';
+import { getMemeDnaGraphV6, getMemeDnaEvolutionV6, analyzeMemeDnaV6 } from '@/apis/memeDnaV6';
 import type {
     MemeEvolutionGraphV6 as EvolutionResult,
     MemeGraphV6 as GraphResult,
-    MemeNodeV6
+    MemeNodeV6,
+    MemeEdgeV6,
+    MutationTagInfo
 } from '@/types/memeDnaV6';
+import { ElMessage } from 'element-plus';
 
 const memeTagsStore = useMemeTagsStore();
 const allTags = ref<memeTag[]>([]);
 memeTagsStore.tagsLoaded.then(() => { allTags.value = memeTagsStore.memeTags; });
 
 interface StageStat { stage: string; cnt: number; }
-interface MemeRow { barrageId: number; barrage: string; cnt: number; submitTime?: string; tags?: string; }
+interface MemeRow { barrageId: number; barrage: string; cnt: number; likes?: number; submitTime?: string; tags?: string; trend7d?: number; }
 interface PageResult<T> { list: T[]; total: number; isLastPage: boolean; }
 interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; }
 
 const timeline = [
-    { key: 'BIRTH', name: '新生儿', icon: '🌱' },
-    { key: 'BOOM', name: '爆发期', icon: '🔥' },
-    { key: 'STALE', name: '烂大街', icon: '💀' },
-    { key: 'DEAD', name: '已入土', icon: '⚰️' },
+    { key: 'BIRTH', name: '新生儿', code: 'NEW' },
+    { key: 'BOOM', name: '爆发期', code: 'HOT' },
+    { key: 'STALE', name: '烂大街', code: 'PEAK' },
+    { key: 'DEAD', name: '已入土', code: 'OLD' },
 ];
 const STAGE_KEYS = timeline.map(t => t.key);
+
+// 阶段判定准则与量化依据说明
+const STAGE_CRITERIA: Record<string, { label: string; badge: string; rule: string; desc: string; color: string; bg: string }> = {
+    BIRTH: {
+        label: '新生儿',
+        badge: '梗龄 ≤ 3天 · 原初发酵',
+        rule: '梗龄通常在 3 天以内，点赞与复读次数处于初生萌芽阶段，属于最新热词或刚投稿的原初梗。',
+        desc: '初生萌芽，正在小圈子内快速发酵扩散',
+        color: '#36cfc9',
+        bg: 'rgba(54, 207, 201, 0.12)',
+    },
+    BOOM: {
+        label: '爆发期',
+        badge: '热度飙升 · 全网裂变',
+        rule: '梗龄通常在 3~15 天，或短期内复读量与点赞数呈现裂变式激增，全网弹幕高频刷屏。',
+        desc: '破圈爆火，各大直播间与社区论坛疯狂二创复读',
+        color: '#ff6b35',
+        bg: 'rgba(255, 107, 53, 0.12)',
+    },
+    STALE: {
+        label: '烂大街',
+        badge: '复读过载 · 审美疲劳',
+        rule: '梗龄在 15~60 天，累计复读量居高不下但增长斜率放缓，出现大量衍生与过度滥用，引发审美疲劳。',
+        desc: '泛滥饱和，人人皆知但新意递减',
+        color: '#e6a23c',
+        bg: 'rgba(230, 162, 60, 0.12)',
+    },
+    DEAD: {
+        label: '已入土',
+        badge: '热度归零 · 历史归档',
+        rule: '梗龄超过 60 天且近期活跃度趋近于零，成为历史留档或情怀老梗。',
+        desc: '退潮沉淀，作为文化样本封存于社区经典梗博物馆',
+        color: '#909399',
+        bg: 'rgba(144, 147, 153, 0.12)',
+    },
+};
 
 const dashLoading = ref(true);
 const stageStats = ref<StageStat[]>([]);
 const panels = reactive<Record<string, PanelState>>({});
 for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false };
 
-// 图表的全局字体栈：微软雅黑优先
+// 控制台快捷搜索与操作
+const quickSearchKey = ref('');
+const quickSearching = ref(false);
+const loadingLatest = ref(false);
+
+// 图表的全局字体栈
 const CHART_FONT = '"Microsoft YaHei", "微软雅黑", "PingFang SC", "Hiragino Sans GB", sans-serif';
 const theme = useThemeStore();
 function chartLabelColor() {
     return theme.isDark ? '#e6edf3' : '#222';
 }
 
+// 弹窗视图状态
 const dnaVisible = ref(false);
 const dnaLoading = ref(false);
 const dnaGraphData = ref<GraphResult | null>(null);
@@ -247,48 +659,204 @@ const dnaCenterId = ref(0);
 const selectedNode = ref<MemeNodeV6 | null>(null);
 let dnaChart: echarts.ECharts | null = null;
 
-// 演变流程（DNA 弹窗里 DNA 力导向图下方的区块）
+// 演变世系流状态
+const activeViewTab = ref<'flow' | 'topology'>('flow');
+const flowDisplayMode = ref<'cards' | 'timeline'>('cards');
 const evolutionCenterId = ref<number | null>(null);
 const evolutionGraph = ref<EvolutionResult | null>(null);
 const evolutionLoading = ref(false);
 const evolutionError = ref<string>('');
 let evolutionChart: echarts.ECharts | null = null;
 
+// 穿梭轨迹栈
+interface ShuttleHistoryItem {
+    id: number;
+    text: string;
+}
+const shuttleHistory = ref<ShuttleHistoryItem[]>([]);
+
+// 关系颜色映射
 const DNA_COLORS: Record<string, string> = {
-    DERIVED_FROM: '#fa541c', PARENT_OF: '#13c2c2', SAME_TEMPLATE: '#2f54eb',
-    VARIANT_OF: '#faad14', HIGHLY_SIMILAR: '#52c41a'
+    DERIVED_FROM: '#fa541c',
+    PARENT_OF: '#13c2c2',
+    SAME_TEMPLATE: '#2f54eb',
+    VARIANT_OF: '#faad14',
+    HIGHLY_SIMILAR: '#52c41a',
+    INFERRED_ORIGIN: '#10b981',
+    PHONETIC_PUN: '#8b5cf6',
+    EXTENDED_DERIVATION: '#06b6d4',
 };
 
 const legendTypes = [
-    { value: 'DERIVED_FROM', label: '衍生自', color: '#fa541c', checked: true },
-    { value: 'PARENT_OF', label: '父梗', color: '#13c2c2', checked: true },
-    { value: 'SAME_TEMPLATE', label: '同模板', color: '#2f54eb', checked: true },
-    { value: 'VARIANT_OF', label: '变体', color: '#faad14', checked: true },
+    { value: 'DERIVED_FROM', label: '衍生自 / 扩展', color: '#fa541c', checked: true },
+    { value: 'PARENT_OF', label: '父梗母体', color: '#13c2c2', checked: true },
+    { value: 'SAME_TEMPLATE', label: '同模板继承', color: '#2f54eb', checked: true },
+    { value: 'VARIANT_OF', label: '词汇替换变体', color: '#faad14', checked: true },
     { value: 'HIGHLY_SIMILAR', label: '高度相似', color: '#52c41a', checked: true },
+    { value: 'INFERRED_ORIGIN', label: '推导溯源', color: '#10b981', checked: true },
+    { value: 'PHONETIC_PUN', label: '谐音变体', color: '#8b5cf6', checked: true },
 ];
 
-// DNA 搜索
+// DNA 搜索弹窗状态
 const dnaSearchVisible = ref(false);
 const dnaSearchKey = ref('');
 const dnaSearching = ref(false);
 const dnaSearchResults = ref<{ id: number; barrage: string; cnt: number }[]>([]);
+
+// 智能变异标签分析计算函数
+function getMutationInfo(edge?: MemeEdgeV6, sourceText = '', targetText = ''): MutationTagInfo {
+    const rel = edge?.relationType || '';
+    const breakdown = edge?.breakdown;
+    const score = edge?.score || 0;
+    const replacements = breakdown?.slotReplacements || [];
+    const shared = breakdown?.sharedAnchors || [];
+
+    if (rel === 'SAME_TEMPLATE') {
+        return {
+            label: '模板继承',
+            icon: '',
+            color: '#2f54eb',
+            desc: '继承原梗经典骨架，语法节奏严密契合',
+            highlight: shared.length ? `共享锚点: ${shared.slice(0, 3).join('、')}` : '相同句式模板',
+        };
+    }
+    if (rel === 'VARIANT_OF' || (replacements.length > 0 && score >= 0.7)) {
+        return {
+            label: '词汇替换',
+            icon: '',
+            color: '#fa8c16',
+            desc: '在核心槽位置换当下热词，实现填槽变异',
+            highlight: replacements.length ? `置换: ${replacements.slice(0, 2).join(' / ')}` : '核心槽位词置换',
+        };
+    }
+    if (rel === 'PHONETIC_PUN' || (breakdown?.phoneticScore && breakdown.phoneticScore > 0.6)) {
+        return {
+            label: '谐音变体',
+            icon: '',
+            color: '#8b5cf6',
+            desc: '读音相近或方言拼音同频变异',
+            highlight: '声韵谐音对齐变体',
+        };
+    }
+    if (rel === 'DERIVED_FROM' || rel === 'PARENT_OF' || rel === 'EXTENDED_DERIVATION') {
+        return {
+            label: '衍生扩展',
+            icon: '',
+            color: '#13c2c2',
+            desc: '在母体基础上进行前缀/后缀扩充演进',
+            highlight: `亲缘度 ${(score * 100).toFixed(0)}%`,
+        };
+    }
+    if (rel === 'INFERRED_ORIGIN' || score < 0.72) {
+        return {
+            label: '推导溯源',
+            icon: '',
+            color: '#10b981',
+            desc: '基于生物序列局部对齐与语义图谱动态推导',
+            highlight: `推导置信度 ${(score * 100).toFixed(0)}%`,
+        };
+    }
+    return {
+        label: '相似演化',
+        icon: '',
+        color: '#409eff',
+        desc: '核心意象或句式高度吻合的共振表达',
+        highlight: `相似匹配 ${(score * 100).toFixed(0)}%`,
+    };
+}
+
+// 计算中心节点
+const centerNodeData = computed<MemeNodeV6 | null>(() => {
+    if (evolutionGraph.value?.center) return evolutionGraph.value.center;
+    if (dnaGraphData.value?.center) return dnaGraphData.value.center;
+    return null;
+});
+
+// 计算母体列表（带智能变异标签）
+const currentAncestors = computed(() => {
+    if (!evolutionGraph.value) return [];
+    const list = evolutionGraph.value.ancestors || [];
+    const edges = evolutionGraph.value.edges || [];
+    const cId = evolutionCenterId.value || dnaCenterId.value;
+
+    return list.map(item => {
+        const edge = edges.find(e => (e.sourceId === item.id && e.targetId === cId) || (e.targetId === item.id && e.sourceId === cId));
+        const mutationInfo = getMutationInfo(edge, item.text, centerNodeData.value?.text || '');
+        return {
+            ...item,
+            edgeScore: edge?.score || 0.85,
+            edgeBreakdown: edge?.breakdown,
+            mutationInfo,
+        };
+    });
+});
+
+// 计算衍生列表（带智能变异标签）
+const currentDescendants = computed(() => {
+    if (!evolutionGraph.value) return [];
+    const list = evolutionGraph.value.descendants || [];
+    const edges = evolutionGraph.value.edges || [];
+    const cId = evolutionCenterId.value || dnaCenterId.value;
+
+    return list.map(item => {
+        const edge = edges.find(e => (e.sourceId === cId && e.targetId === item.id) || (e.targetId === cId && e.sourceId === item.id));
+        const mutationInfo = getMutationInfo(edge, centerNodeData.value?.text || '', item.text);
+        return {
+            ...item,
+            edgeScore: edge?.score || 0.85,
+            edgeBreakdown: edge?.breakdown,
+            mutationInfo,
+        };
+    });
+});
+
+// 是否检测到最新梗或冷启动梗
+const isFreshMemeDetected = computed(() => {
+    if (!centerNodeData.value) return false;
+    const days = getAgeDays(centerNodeData.value.submitTime);
+    return days <= 3 || currentAncestors.value.length === 0 || currentDescendants.value.length === 0;
+});
+
+// 梗龄与日期格式化函数
+function getAgeDays(dateStr?: string): number {
+    if (!dateStr) return 0;
+    const norm = dateStr.includes('T') ? dateStr : dateStr.replace(' ', 'T');
+    const time = Date.parse(norm);
+    if (isNaN(time)) return 0;
+    const diffMs = Date.now() - time;
+    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+}
+
+function getAgeText(dateStr?: string): string {
+    if (!dateStr) return '未知';
+    const days = getAgeDays(dateStr);
+    if (days === 0) return '今日入库';
+    if (days < 30) return `${days}天前`;
+    if (days < 365) return `${Math.floor(days / 30)}个月前`;
+    return `${Math.floor(days / 365)}年前`;
+}
+
+function fmtDate(d: string): string {
+    if (!d) return '';
+    const dt = new Date(d.includes('T') ? d : d.replace(' ', 'T'));
+    if (isNaN(dt.getTime())) return d;
+    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+}
+
 function formatSlots(slots: any[] | null | undefined): string {
     if (!slots || slots.length === 0) return '—';
     return slots.map(s => {
         if (typeof s === 'string') return s;
-        // DnaSlotV6: { type, value, startIndex, endIndex }
         if (s && typeof s === 'object') return s.value || s.type || '?';
         return String(s);
     }).join('、');
 }
 
-/** {PREDICATE}{ENTITY}… → [谓语][实体]… */
 function formatTemplate(tpl: string | null | undefined): string {
     if (!tpl) return '—';
     return tpl.replace(/\{(\w+)\}/g, (_, label: string) => `[${SLOT_CN[label] || label}]`);
 }
 
-/** PREDICATE-FIXED-ENTITY… → 谓语→固定→实体… */
 function formatSkeleton(skel: string | null | undefined): string {
     if (!skel) return '—';
     return skel.split('-').map(s => SLOT_CN[s] || s).join(' → ');
@@ -299,6 +867,98 @@ const SLOT_CN: Record<string, string> = {
     TIME: '时间', MODIFIER: '修饰', CONTENT: '任意', FIXED: '固定',
     PARTICLE: '助词', PREDICATE_PARTICLE: '谓助',
 };
+
+// 滚动定位到阶段
+function scrollToStage(stageKey: string) {
+    const el = document.getElementById('panel-anchor-' + stageKey);
+    if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+// 快速检索与控制台功能
+async function handleConsoleSearch() {
+    const q = quickSearchKey.value.trim();
+    if (!q) {
+        ElMessage.info('请输入要溯源的烂梗关键词、ID 或文本');
+        return;
+    }
+    // 如果是数字 ID，直接打开
+    if (/^\d+$/.test(q)) {
+        openDna(parseInt(q, 10));
+        return;
+    }
+    quickSearching.value = true;
+    try {
+        const res = await post<any, any>({ url: API.SEARCH_MEME, data: { barrage: q, sort: 0, pageNum: 1, pageSize: 1 } });
+        quickSearching.value = false;
+        if (!res._failure && res.flatData?.list?.length) {
+            const first = res.flatData.list[0];
+            openDna(first.id);
+        } else {
+            // 如果历史库没搜到，打开弹窗并进行即时测序分析
+            dnaSearchKey.value = q;
+            dnaSearchVisible.value = true;
+            dnaDoSearch();
+        }
+    } catch {
+        quickSearching.value = false;
+    }
+}
+
+// 一键追踪最新入库梗
+async function traceLatestMeme() {
+    loadingLatest.value = true;
+    try {
+        // 先检查 BIRTH 面板是否有现成项目
+        if (panels['BIRTH'].items.length > 0) {
+            const latest = panels['BIRTH'].items[0];
+            openDna(latest.barrageId);
+            loadingLatest.value = false;
+            ElMessage.success(`已锁定最新入库梗 #${latest.barrageId}：${truncateFlowText(latest.barrage, 14)}`);
+            return;
+        }
+        // 若没有则请求接口
+        const res = await get<PageResult<MemeRow>>(`${API.LIFECYCLE_STAGE}/BIRTH?pageNum=1&pageSize=1`);
+        loadingLatest.value = false;
+        if (!res._failure && res.flatData?.list?.length) {
+            const latest = res.flatData.list[0];
+            openDna(latest.barrageId);
+            ElMessage.success(`已锁定最新入库梗 #${latest.barrageId}：${truncateFlowText(latest.barrage, 14)}`);
+        } else {
+            ElMessage.warning('未能获取到最新梗，尝试随机探索');
+            traceRandomMeme();
+        }
+    } catch {
+        loadingLatest.value = false;
+    }
+}
+
+// 追踪爆发热梗
+function traceHotBoomMeme() {
+    if (panels['BOOM'].items.length > 0) {
+        const boom = panels['BOOM'].items[0];
+        openDna(boom.barrageId);
+        ElMessage.success(`已锁定爆发热梗 #${boom.barrageId}：${truncateFlowText(boom.barrage, 14)}`);
+    } else {
+        traceRandomMeme();
+    }
+}
+
+// 随机穿梭探索
+function traceRandomMeme() {
+    const allLoaded: MemeRow[] = [];
+    for (const key of STAGE_KEYS) {
+        allLoaded.push(...panels[key].items);
+    }
+    if (allLoaded.length > 0) {
+        const picked = allLoaded[Math.floor(Math.random() * allLoaded.length)];
+        openDna(picked.barrageId);
+        ElMessage.success(`随机穿梭至 #${picked.barrageId}：${truncateFlowText(picked.barrage, 14)}`);
+    } else {
+        openDna(1);
+    }
+}
 
 async function dnaDoSearch() {
     const q = dnaSearchKey.value.trim();
@@ -315,7 +975,9 @@ async function dnaDoSearch() {
                 cnt: item.cnt || 0,
             }));
         }
-    } catch { dnaSearching.value = false; }
+    } catch {
+        dnaSearching.value = false;
+    }
 }
 
 const scrollRefs = new Map<string, HTMLElement>();
@@ -324,7 +986,6 @@ const observers: IntersectionObserver[] = [];
 
 function setScrollRef(key: string, el: any) { if (el) scrollRefs.set(key, el as HTMLElement); }
 function setSentinelRef(key: string, el: any) { if (el) sentinelRefs.set(key, el as HTMLElement); }
-
 function stageCount(key: string) { return stageStats.value.find(s => s.stage === key)?.cnt || 0; }
 
 async function loadDashboard() {
@@ -347,11 +1008,15 @@ async function loadStage(key: string) {
     }
 }
 
+// 打开 DNA 与演变弹窗
 function openDna(barrageId: number) {
+    if (!barrageId || barrageId <= 0) return;
     dnaVisible.value = true;
     dnaLoading.value = true;
     dnaGraphData.value = null;
     dnaCenterId.value = barrageId;
+    selectedNode.value = null;
+
     getMemeDnaGraphV6(barrageId).then((r) => {
         dnaLoading.value = false;
         if (!r._failure && (r as any).flatData) {
@@ -359,10 +1024,10 @@ function openDna(barrageId: number) {
             nextTick(() => initDnaChart());
         }
     });
-    // 打开 DNA 弹窗即拉取该梗的演变流程（DNA 力导向图下方的区块）
     loadEvolution(barrageId);
 }
 
+// 加载演变流程
 async function loadEvolution(memeId: number) {
     evolutionCenterId.value = memeId;
     evolutionLoading.value = true;
@@ -380,17 +1045,47 @@ async function loadEvolution(memeId: number) {
         evolutionGraph.value = null;
     } finally {
         evolutionLoading.value = false;
-        nextTick(() => renderEvolutionChart());
+        nextTick(() => {
+            if (flowDisplayMode.value === 'timeline') renderEvolutionChart();
+        });
     }
 }
 
+// 双向穿梭追踪 (Shuttle)
+function shuttleTo(id: number, text?: string) {
+    if (!id || id <= 0 || id === dnaCenterId.value) return;
+
+    // 记录上一跳历史
+    const currentId = dnaCenterId.value;
+    const currentText = centerNodeData.value?.text || `#${currentId}`;
+    const last = shuttleHistory.value[shuttleHistory.value.length - 1];
+    if (!last || last.id !== currentId) {
+        shuttleHistory.value.push({ id: currentId, text: currentText });
+    }
+
+    pickCenter(id);
+}
+
+function shuttleBack() {
+    if (!shuttleHistory.value.length) return;
+    const prev = shuttleHistory.value.pop()!;
+    pickCenter(prev.id);
+}
+
+function shuttleJump(index: number) {
+    if (index < 0 || index >= shuttleHistory.value.length) return;
+    const target = shuttleHistory.value[index];
+    shuttleHistory.value = shuttleHistory.value.slice(0, index);
+    pickCenter(target.id);
+}
+
 function pickCenter(id: number) {
-    // 演变流程在 DNA 弹窗里：以某节点为中心 = 重新拉取该梗的 DNA + 演变流程
     if (!id || id <= 0) return;
     dnaVisible.value = true;
     dnaLoading.value = true;
     dnaCenterId.value = id;
     selectedNode.value = null;
+
     getMemeDnaGraphV6(id).then((r) => {
         dnaLoading.value = false;
         if (!r._failure && (r as any).flatData) {
@@ -405,10 +1100,6 @@ function refreshEvolution() {
     if (evolutionCenterId.value) loadEvolution(evolutionCenterId.value);
 }
 
-function onEvolutionNodeClick(id: number) {
-    if (id && id !== evolutionCenterId.value) pickCenter(id);
-}
-
 function onDnaDialogClose() {
     if (dnaChart) {
         dnaChart.dispose();
@@ -418,49 +1109,19 @@ function onDnaDialogClose() {
         evolutionChart.dispose();
         evolutionChart = null;
     }
-    // 关闭弹窗时清空演变流程状态，避免下次打开残留
     evolutionCenterId.value = null;
     evolutionGraph.value = null;
     evolutionError.value = '';
     evolutionLoading.value = false;
+    shuttleHistory.value = [];
 }
 
-function truncateFlowText(text: string, max = 22) {
+function truncateFlowText(text?: string, max = 22) {
     if (!text) return '';
     return text.length > max ? text.slice(0, max) + '…' : text;
 }
 
-/** 流程图节点按"侧"取 CSS class：≤3 节点时仍用横向卡片做 fallback 提示 */
-function flowNodeClass(node: { side: string }, _i: number) {
-    return `flow-node-${node.side}`;
-}
-function flowNodeTag(node: { side: string }, _i: number) {
-    if (node.side === 'ancestor') return '母体';
-    if (node.side === 'descendant') return '衍生';
-    return '当前';
-}
-function evolutionFlowNodes() {
-    if (!evolutionGraph.value) return [];
-    const ancestors = evolutionGraph.value.ancestors || [];
-    const descendants = evolutionGraph.value.descendants || [];
-    const out: Array<{ id: number; text: string; submitTime?: string; side: 'ancestor' | 'center' | 'descendant'; index: number }> = [];
-    ancestors.forEach((n, i) => out.push({ id: n.id, text: n.text, submitTime: n.submitTime, side: 'ancestor', index: i }));
-    out.push({
-        id: evolutionCenterId.value || 0,
-        text: evolutionGraph.value.center?.text || '',
-        submitTime: evolutionGraph.value.center?.submitTime,
-        side: 'center',
-        index: ancestors.length
-    });
-    descendants.forEach((n, i) => out.push({ id: n.id, text: n.text, submitTime: n.submitTime, side: 'descendant', index: ancestors.length + 1 + i }));
-    return out;
-}
-
-function evolutionTotalNodes() {
-    return evolutionFlowNodes().length;
-}
-
-/** 渲染 ECharts 流程图：x=层内水平分布，y=按投稿时间归一化 */
+// 渲染 ECharts 流程图 (时间轴流向)
 function renderEvolutionChart() {
     const el = document.getElementById('evolution-echarts');
     if (!el || !evolutionGraph.value) return;
@@ -468,14 +1129,12 @@ function renderEvolutionChart() {
     evolutionChart = echarts.init(el);
 
     const g = evolutionGraph.value;
-    const centerId = g.center.id;
+    const centerId = g.center?.id || dnaCenterId.value;
     const allNodes = g.nodes || [];
-    // 把 center 也放进节点池（如果 nodes 里没有的话）
     const nodeById = new Map<number, MemeNodeV6>();
     allNodes.forEach(n => nodeById.set(n.id, n));
-    nodeById.set(centerId, g.center);
+    if (g.center) nodeById.set(centerId, g.center);
 
-    // 收集时间戳（毫秒），用于纵轴归一化
     const times: number[] = [];
     nodeById.forEach(n => {
         const t = parseSubmitTime(n.submitTime);
@@ -485,7 +1144,6 @@ function renderEvolutionChart() {
     const tMax = times.length ? Math.max(...times) : 1;
     const tSpan = tMax - tMin || 1;
 
-    // 按投稿时间分桶（层）：同一个时间点附近归一层
     const layerOf = new Map<number, number>();
     const layerCount = 7;
     nodeById.forEach((n, id) => {
@@ -496,7 +1154,6 @@ function renderEvolutionChart() {
         layerOf.set(id, layer);
     });
 
-    // 每层水平排开
     const byLayer = new Map<number, number[]>();
     layerOf.forEach((layer, id) => {
         if (layer < 0) return;
@@ -504,25 +1161,23 @@ function renderEvolutionChart() {
         byLayer.get(layer)!.push(id);
     });
 
-    // 节点水平坐标：每层均匀分布（center 固定在中间层）
     const centerLayer = layerOf.get(centerId) ?? Math.floor(layerCount / 2);
-    // 强制把 center 放到中间层
     if (!byLayer.has(centerLayer)) byLayer.set(centerLayer, []);
     const centerLayerArr = byLayer.get(centerLayer)!;
     if (!centerLayerArr.includes(centerId)) centerLayerArr.unshift(centerId);
 
     const positions = new Map<number, { x: number; y: number }>();
     const xSpan = 100;
-    const ySpan = 80;
+    const ySpan = 70;
     byLayer.forEach((ids, layer) => {
-        const y = 80 + layer * ySpan;
+        const y = 60 + layer * ySpan;
         const n = ids.length;
         ids.forEach((id, i) => {
             const x = n === 1 ? 50 : (10 + (i + 0.5) * (xSpan - 20) / n);
             positions.set(id, { x, y });
         });
     });
-    if (!positions.has(centerId)) positions.set(centerId, { x: 50, y: 80 + centerLayer * ySpan });
+    if (!positions.has(centerId)) positions.set(centerId, { x: 50, y: 60 + centerLayer * ySpan });
 
     const nodes = Array.from(nodeById.entries()).map(([id, n]) => {
         const pos = positions.get(id) || { x: 50, y: 50 };
@@ -543,7 +1198,7 @@ function renderEvolutionChart() {
                     ? new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                         { offset: 0, color: '#fa8c16' }, { offset: 1, color: '#d46b08' }
                     ])
-                    : (layerOf.get(id)! < centerLayer ? '#f9f0ff' : '#e6fffb'),
+                    : (layerOf.get(id)! < centerLayer ? (theme.isDark ? '#2b213a' : '#f9f0ff') : (theme.isDark ? '#143336' : '#e6fffb')),
                 borderColor: isCenter ? '#d46b08' : (layerOf.get(id)! < centerLayer ? '#722ed1' : '#13c2c2'),
                 borderWidth: isCenter ? 2 : 1,
                 borderRadius: 6,
@@ -554,12 +1209,12 @@ function renderEvolutionChart() {
                 show: true,
                 fontSize,
                 fontWeight: isCenter ? 700 : 600,
-                color: isCenter ? '#fff' : '#222',
+                color: isCenter ? '#fff' : chartLabelColor(),
                 fontFamily: CHART_FONT,
                 formatter: (p: any) => {
                     const node = nodeById.get(Number(p.name));
                     if (!node) return p.name;
-                    const t = node.submitTime ? `📅 ${fmtDate(node.submitTime)}` : '';
+                    const t = node.submitTime ? `${fmtDate(node.submitTime)}` : '';
                     return `${node.text ? truncateFlowText(node.text, isCenter ? 18 : 14) : ''}\n#${node.id}${t ? '\n' + t : ''}`;
                 },
                 align: 'center',
@@ -571,13 +1226,12 @@ function renderEvolutionChart() {
         };
     });
 
-    // 边：直接用后端返回的 (source, target) 方向
     const links = (g.edges || []).map((e: any) => ({
         source: '' + e.sourceId,
         target: '' + e.targetId,
         lineStyle: {
             color: DNA_COLORS[e.relationType] || '#8c8c8c',
-            width: Math.max(1, (e.score || 0) * 3),
+            width: Math.max(1.5, (e.score || 0) * 3),
             type: e.relationType === 'DERIVED_FROM' ? 'solid' : 'dashed',
             curveness: 0.15,
         },
@@ -588,14 +1242,14 @@ function renderEvolutionChart() {
 
     evolutionChart.setOption({
         tooltip: {
-            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;`,
+            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
             formatter: (p: any) => {
                 if (p.dataType === 'node') {
                     const n = p.data?.raw;
                     if (!n) return p.name;
-                    const time = n.submitTime ? `<br/>📅 ${n.submitTime}` : '';
+                    const time = n.submitTime ? `<br/>${fmtDate(n.submitTime)}` : '';
                     const kw = (n.keywords || []).slice(0, 5).join('、') || '—';
-                    return `<b>#${n.id} ${n.text ? '· ' + truncateFlowText(n.text, 30) : ''}</b>${time}<br/>🔑 ${kw}`;
+                    return `<b>#${n.id} ${n.text ? '· ' + truncateFlowText(n.text, 30) : ''}</b>${time}<br/>关键词：${kw}<br/><span style="color:#409eff">点击可穿梭追踪</span>`;
                 }
                 if (p.dataType === 'edge') {
                     const e = p.data?.raw;
@@ -609,7 +1263,6 @@ function renderEvolutionChart() {
         },
         animation: true,
         animationDuration: 600,
-        animationEasingUpdate: 'cubicOut',
         series: [{
             type: 'graph',
             layout: 'none',
@@ -628,31 +1281,29 @@ function renderEvolutionChart() {
 
     evolutionChart.on('click', (params: any) => {
         if (params.dataType === 'node' && params.data?.raw?.id) {
-            // 点击非中心节点 → 以它为中心重查
             const clickedId = Number(params.data.raw.id);
-            if (clickedId !== centerId) pickCenter(clickedId);
+            if (clickedId !== centerId) shuttleTo(clickedId, params.data.raw.text);
         }
     });
-    // 时间纵轴背景标尺
+
     const layers = [];
     for (let i = 0; i < layerCount; i++) {
-        const y = 80 + i * ySpan;
-        const label = i === 0 ? '最早母体' : i === layerCount - 1 ? '最新衍生' : '';
+        const y = 60 + i * ySpan;
+        const label = i === 0 ? '最早母体源头' : i === layerCount - 1 ? '最新衍生变体' : '';
         layers.push({
             type: 'line',
             shape: { x1: 0, y1: y, x2: 100, y2: y },
-            style: { stroke: '#e8e8e8', lineDash: [2, 4] },
+            style: { stroke: theme.isDark ? '#2d3748' : '#e8e8e8', lineDash: [2, 4] },
             silent: true,
         });
         if (label) {
             layers.push({
                 type: 'text',
-                style: { text: label, x: 100, y: y - 6, fill: '#bbb', font: '10px ' + CHART_FONT },
+                style: { text: label, x: 100, y: y - 6, fill: theme.isDark ? '#718096' : '#bbb', font: '10px ' + CHART_FONT },
                 silent: true,
             });
         }
     }
-    // 用 graphic components 做时间纵轴标尺（不会影响 graph）
     evolutionChart.setOption({ graphic: layers });
 }
 
@@ -663,8 +1314,6 @@ function parseSubmitTime(s: string | undefined | null): number | null {
     return isNaN(t) ? null : t;
 }
 
-// 工具函数：把长文本按每行 maxChars 拆分成多行，返回 { text, lines, height, maxLineChars }
-// 中文字宽约为 fontSize 的 0.72 倍，用于宽度估算
 function wrapText(text: string, maxChars = 36): { text: string; lineCount: number; height: number; maxLineChars: number } {
     if (!text) return { text: '', lineCount: 0, height: 0, maxLineChars: 0 };
     const lines: string[] = [];
@@ -679,12 +1328,13 @@ function wrapText(text: string, maxChars = 36): { text: string; lineCount: numbe
     }
     if (current) lines.push(current);
     const lineCount = lines.length;
-    const lineHeight = 18; // 行高
-    const paddingV = 12;   // 上下内边距
+    const lineHeight = 18;
+    const paddingV = 12;
     const maxLineChars = Math.max(...lines.map(l => l.length), 0);
     return { text: lines.join('\n'), lineCount, height: lineCount * lineHeight + paddingV * 2, maxLineChars };
 }
 
+// 初始化力导向 DNA 拓扑图
 function initDnaChart() {
     const el = document.getElementById('dna-echarts');
     if (!el || !dnaGraphData.value) return;
@@ -696,8 +1346,7 @@ function initDnaChart() {
     const links: any[] = [];
 
     // center
-    const centerWrap = wrapText(g.center.text || '', 42);
-    // 宽度按最大字符数估算，字宽 ~0.72 * fontSize，额外加左右内边距
+    const centerWrap = wrapText(g.center?.text || '', 42);
     const centerFontSize = 13;
     const centerCharWidth = centerFontSize * 0.72;
     const centerWidth = Math.max(centerWrap.maxLineChars * centerCharWidth + 32, 220);
@@ -711,9 +1360,9 @@ function initDnaChart() {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: '#8b5cf6' }, { offset: 1, color: '#5b21b6' }
             ]),
-            borderRadius: 2,
-            shadowBlur: 8,
-            shadowColor: 'rgba(114, 46, 209, 0.4)'
+            borderRadius: 4,
+            shadowBlur: 10,
+            shadowColor: 'rgba(139, 92, 246, 0.45)'
         },
         label: {
             show: true,
@@ -732,8 +1381,10 @@ function initDnaChart() {
         raw: g.center
     });
     idSet.add(g.center.id);
+
     const nodeColor: Record<number, string> = {};
     for (const e of g.edges) if (!nodeColor[e.targetId]) nodeColor[e.targetId] = DNA_COLORS[e.relationType] || '#8c8c8c';
+
     for (const n of g.nodes) {
         if (idSet.has(n.id)) continue;
         const text = n.text || '';
@@ -749,7 +1400,7 @@ function initDnaChart() {
             symbolKeepAspect: false,
             itemStyle: {
                 color: nodeColor[n.id] || '#8c8c8c',
-                borderRadius: 2,
+                borderRadius: 4,
                 opacity: 0.95,
                 shadowBlur: 4,
                 shadowColor: 'rgba(0,0,0,0.1)'
@@ -770,25 +1421,32 @@ function initDnaChart() {
         });
         idSet.add(n.id);
     }
+
     for (const e of g.edges) {
         if (!legendTypes.find(t => t.value === e.relationType)?.checked) continue;
         links.push({
-            source: '' + e.sourceId, target: '' + e.targetId,
-            lineStyle: { type: e.relationType === 'DERIVED_FROM' ? 'solid' : (e.score >= 0.7 ? 'solid' : 'dashed'), width: Math.max(0.5, e.score * 3), color: DNA_COLORS[e.relationType] || '#8c8c8c' },
+            source: '' + e.sourceId,
+            target: '' + e.targetId,
+            lineStyle: {
+                type: e.relationType === 'DERIVED_FROM' ? 'solid' : (e.score >= 0.7 ? 'solid' : 'dashed'),
+                width: Math.max(1, e.score * 3),
+                color: DNA_COLORS[e.relationType] || '#8c8c8c'
+            },
             raw: e
         });
     }
+
     dnaChart.setOption({
         tooltip: {
-            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;`,
+            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
             formatter: (p: any) => {
                 if (p.dataType === 'node') {
                     const n = p.data?.raw;
                     if (!n) return p.name;
-                    const time = n.submitTime ? `<br/>📅 ${n.submitTime}` : '';
+                    const time = n.submitTime ? `<br/>${fmtDate(n.submitTime)}` : '';
                     const kw = (n.keywords || []).slice(0, 5).join('、') || '—';
                     const line = [n.id, n.text].filter(Boolean).join(' ') + time;
-                    return `<b>#${line}</b><br/>🔑 ${kw}<br/>`;
+                    return `<b>#${line}</b><br/>关键词：${kw}<br/><span style="color:#409eff">双击可穿梭追踪</span>`;
                 }
                 if (p.dataType === 'edge') {
                     const e = p.data?.raw;
@@ -802,28 +1460,34 @@ function initDnaChart() {
                         + `模板 ${num(b.templateScore)} · 结构 ${num(b.structureScore)}<br/>`
                         + `固定片段 ${num(b.fixedPartScore)} · 槽位 ${num(b.slotPatternScore)}<br/>`
                         + `共享锚点：${shared}<br/>`
-                        + `替换：${replacements}`;
+                        + `置换：${replacements}`;
                 }
                 return '';
             }
         },
         animation: true,
         series: [{
-            type: 'graph', layout: 'force', data: nodes, links, roam: true, draggable: true,
-            force: { friction: 0.25, repulsion: 800, gravity: 0.05, edgeLength: [200, 550] },
-            emphasis: { focus: 'adjacency', lineStyle: { width: 7 } },
+            type: 'graph',
+            layout: 'force',
+            data: nodes,
+            links,
+            roam: true,
+            draggable: true,
+            force: { friction: 0.25, repulsion: 850, gravity: 0.05, edgeLength: [200, 550] },
+            emphasis: { focus: 'adjacency', lineStyle: { width: 6 } },
             label: { fontSize: 10 }
         }]
     }, true);
+
     dnaChart.on('click', (params: any) => {
         if (params.dataType === 'node' && params.data?.raw) {
             selectedNode.value = params.data.raw;
         }
     });
+
     dnaChart.on('dblclick', (params: any) => {
         if (params.dataType === 'node' && params.data?.raw?.id) {
-            selectedNode.value = null;
-            openDna(params.data.raw.id);
+            shuttleTo(params.data.raw.id, params.data.raw.text);
         }
     });
 }
@@ -834,18 +1498,12 @@ function applyFilter() {
     }
 }
 
-function fmtDate(d: string): string {
-    if (!d) return '';
-    const dt = new Date(d);
-    return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-}
 onMounted(async () => {
     await loadDashboard();
     await nextTick();
     for (const key of STAGE_KEYS) {
         const sentinel = sentinelRefs.get(key);
         if (!sentinel) continue;
-        // 首屏加载第一页
         loadStage(key);
         const obs = new IntersectionObserver(
             (entries) => { if (entries[0].isIntersecting) loadStage(key); },
@@ -855,12 +1513,22 @@ onMounted(async () => {
         observers.push(obs);
     }
 });
+
 watch(
     () => theme.isDark,
     () => {
         if (dnaGraphData.value) initDnaChart();
-        if (evolutionGraph.value) renderEvolutionChart();
+        if (evolutionGraph.value && flowDisplayMode.value === 'timeline') renderEvolutionChart();
     },
+);
+
+watch(
+    () => flowDisplayMode.value,
+    (m) => {
+        if (m === 'timeline') {
+            nextTick(() => renderEvolutionChart());
+        }
+    }
 );
 
 onUnmounted(() => {
@@ -883,129 +1551,279 @@ onUnmounted(() => {
     padding: 20px;
     background: var(--content-bg);
 }
-.page-title {
-    font-size: 24px; font-weight: 900;
-    background: linear-gradient(90deg, #36cfc9, #409eff, #722ed1);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-    margin: 0 0 4px;
-}
-.page-sub { color: var(--body-color); font-size: 14px; line-height: 1.6; margin: 0 0 12px; }
 
-/* DNA Hero Prompt */
-.dna-hero {
+.page-header-wrap {
+    margin-bottom: 16px;
+}
+.page-title {
+    font-size: 26px;
+    font-weight: 900;
+    background: linear-gradient(90deg, #36cfc9, #409eff, #722ed1);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0 0 6px;
+}
+.page-sub {
+    color: var(--body-color);
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0;
+    opacity: 0.88;
+}
+
+/* 演变流程与 DNA 实时溯源控制台 (Hero Console) */
+.evolution-console-card {
     position: relative;
-    margin-bottom: 18px;
-    border-radius: 14px;
+    margin-bottom: 22px;
+    border-radius: 16px;
     overflow: hidden;
-    cursor: pointer;
-    transition: transform 0.2s, box-shadow 0.2s;
-}
-.dna-hero:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 24px rgba(54, 207, 201, 0.2);
-}
-.dna-hero-bg {
-    position: absolute; inset: 0;
-    background: linear-gradient(135deg, #e6fffb, #bae7ff, #efdbff, #fff1f0);
-    background-size: 300% 300%;
-    animation: dna-hero-shift 4s ease infinite;
+    border: 1px solid rgba(54, 207, 201, 0.25);
+    background: var(--card-bg);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05);
 
     html.dark & {
-        background: linear-gradient(135deg, #0f1c2e, #1a2a3a, #1e1a2e, #2a1a2e);
-        background-size: 300% 300%;
+        border-color: rgba(64, 158, 255, 0.25);
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
     }
 }
-@keyframes dna-hero-shift {
-    0%,100% { background-position: 0% 50%; }
-    50% { background-position: 100% 50%; }
+.console-glow-bg {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(54, 207, 201, 0.08), rgba(64, 158, 255, 0.08), rgba(114, 46, 209, 0.08));
+    pointer-events: none;
 }
-.dna-hero-content {
-    position: relative; z-index: 1;
-    display: flex; align-items: center; gap: 14px;
-    padding: 14px 18px;
+.console-body {
+    position: relative;
+    z-index: 1;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
 }
-.dna-hero-icon { font-size: 30px; }
-.dna-hero-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.dna-hero-text strong { font-size: 16px; color: var(--body-color); }
-.dna-hero-text span { font-size: 13px; color: var(--body-color); opacity: 0.7; }
-.dna-hero-arrow { font-size: 24px; color: #409eff; animation: arrow-bounce 1.2s ease infinite; }
-@keyframes arrow-bounce { 0%,100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+.console-main-input {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.input-icon {
+    font-size: 26px;
+}
+.console-input {
+    flex: 1;
+}
+.console-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+.action-btn {
+    border-radius: 8px;
+    font-weight: 600;
+    transition: transform 0.2s, box-shadow 0.2s;
+    &:hover {
+        transform: translateY(-1px);
+    }
+}
+.glow-teal:hover {
+    box-shadow: 0 0 12px rgba(54, 207, 201, 0.4);
+}
+.glow-orange:hover {
+    box-shadow: 0 0 12px rgba(255, 107, 53, 0.4);
+}
+.glow-purple:hover {
+    box-shadow: 0 0 12px rgba(114, 46, 209, 0.4);
+}
+.glow-blue:hover {
+    box-shadow: 0 0 12px rgba(64, 158, 255, 0.4);
+}
 
-.loading { text-align: center; color: var(--body-color); padding: 40px; }
-.spinner { width: 36px; height: 36px; border: 3px solid #eee; border-top-color: #36cfc9; border-radius: 50%; margin: 0 auto; animation: spin 0.8s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
-
-/* Timeline */
+/* Stage Timeline */
+.stage-timeline-container {
+    margin-bottom: 22px;
+}
+.timeline-header-tip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--body-color);
+    margin-bottom: 8px;
+    opacity: 0.85;
+}
+.tip-badge {
+    background: linear-gradient(90deg, #36cfc9, #409eff);
+    color: #fff;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
 .stage-timeline {
-    display: flex; margin-bottom: 20px;
+    display: flex;
     background: linear-gradient(90deg, #e6fffb, #bae7ff, #efdbff, #fff1f0);
-    border-radius: 14px; padding: 16px 8px; position: relative;
+    border-radius: 16px;
+    padding: 16px 10px;
+    position: relative;
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
 
     html.dark & {
-        background: linear-gradient(90deg, #0f1c2e, #1a2a3a, #1e1a2e, #2a1a2e);
+        background: linear-gradient(90deg, #0b1726, #122238, #1a162b, #241424);
+        border-color: rgba(255, 255, 255, 0.08);
     }
 }
 .stage-timeline::before {
-    content: ''; position: absolute; top: 50%; left: 10%; right: 10%; height: 3px;
+    content: '';
+    position: absolute;
+    top: 36%;
+    left: 8%;
+    right: 8%;
+    height: 3px;
     background: linear-gradient(90deg, #36cfc9, #409eff, #722ed1, #ff4d4f);
-    border-radius: 2px; z-index: 0;
+    border-radius: 2px;
+    z-index: 0;
 }
 .timeline-node {
-    flex: 1; text-align: center; position: relative; z-index: 1;
-    opacity: 0; animation: node-pop 0.4s ease forwards;
+    flex: 1;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    animation: node-pop 0.4s ease forwards;
+    cursor: pointer;
 }
-@keyframes node-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
-.node-icon { font-size: 28px; margin-bottom: 4px;}
-.node-label { font-size: 13px; font-weight: 700; margin-top: 20px;}
+@keyframes node-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+.node-interactive-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px;
+    transition: transform 0.2s;
+    &:hover {
+        transform: translateY(-2px);
+    }
+}
+.node-icon { font-size: 28px; margin-bottom: 2px; }
+.node-label { font-size: 14px; font-weight: 700; color: var(--body-color); margin-top: 10px; }
+.node-badge-hint {
+    font-size: 11px;
+    color: var(--body-color);
+    opacity: 0.72;
+    margin: 2px 0 6px;
+}
 .node-count {
-    font-size: 14px; font-weight: 900; margin-top: 2px;
-    background: var(--card-bg); min-width: 36px; height: 36px; border-radius: 999px;
-    display: inline-flex; align-items: center; justify-content: center;
-    padding: 0 6px;
+    font-size: 13px;
+    font-weight: 900;
+    background: var(--card-bg);
+    min-width: 48px;
+    height: 30px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0 10px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.1);
     white-space: nowrap;
 }
+.count-unit { font-size: 10px; font-weight: normal; opacity: 0.7; }
 .node-BIRTH .node-count { color: #36cfc9; border: 2px solid #36cfc9; }
 .node-BOOM .node-count { color: #ff6b35; border: 2px solid #ff6b35; }
-.node-STALE .node-count { color: #8a6d3b; border: 2px solid #8a6d3b; }
-.node-DEAD .node-count { color: var(--body-color); border: 2px solid #bbb; }
+.node-STALE .node-count { color: #e6a23c; border: 2px solid #e6a23c; }
+.node-DEAD .node-count { color: #909399; border: 2px solid #909399; }
 .node-count.zero { opacity: 0.4; }
 
-/* Stage Grid — PC 多列，窄屏自适应 */
+/* 判定准则 Popover 样式 */
+.criteria-popover {
+    font-size: 12px;
+    line-height: 1.5;
+}
+.crit-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.crit-desc {
+    color: var(--body-color);
+    opacity: 0.8;
+}
+.crit-rule-item {
+    margin-bottom: 6px;
+    display: flex;
+    gap: 4px;
+}
+.crit-label {
+    font-weight: 600;
+    flex-shrink: 0;
+}
+.crit-val {
+    color: var(--body-color);
+}
+.crit-action {
+    text-align: right;
+    margin-top: 6px;
+}
+
+/* Stage Grid */
 .stage-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 14px;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
     align-items: start;
 }
 .stage-panel {
-    background: var(--card-bg); border-radius: 14px; padding: 14px;
-    border: 2px solid var(--el-border-color-lighter, #f0f0f0); transition: border-color 0.3s, box-shadow 0.3s;
+    background: var(--card-bg);
+    border-radius: 14px;
+    padding: 14px;
+    border: 2px solid var(--el-border-color-lighter, #f0f0f0);
+    transition: border-color 0.3s, box-shadow 0.3s;
 }
-.stage-panel:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
-.panel-birth { border-color: var(--el-color-success-light-8, #b5f5ec); }
-.panel-boom { border-color: var(--el-color-warning-light-8, #ffd8bf); }
-.panel-stale { border-color: var(--el-border-color-lighter, #e8e8e8); }
-.panel-dead { border-color: var(--el-border-color-lighter, #f0f0f0); }
+.stage-panel:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
+.panel-birth { border-color: rgba(54, 207, 201, 0.4); }
+.panel-boom { border-color: rgba(255, 107, 53, 0.4); }
+.panel-stale { border-color: rgba(230, 162, 60, 0.4); }
+.panel-dead { border-color: rgba(144, 147, 153, 0.4); }
 
 .panel-header {
-    display: flex; align-items: center; gap: 8px;
-    margin: 0 0 10px; font-size: 16px; font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 700;
+}
+.panel-title-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
 }
 .hdr-icon { font-size: 18px; }
+.hdr-name { font-weight: 800; }
+.hdr-criterion-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--el-fill-color-light, #f0f0f0);
+    color: var(--body-color);
+    opacity: 0.75;
+}
 .hdr-count {
-    margin-left: auto; font-size: 13px; font-weight: 700;
-    background: var(--el-fill-color-light, #f0f0f0); border-radius: 10px; padding: 1px 8px; color: var(--body-color);
-    opacity: 0.7;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--el-fill-color-light, #f0f0f0);
+    border-radius: 10px;
+    padding: 1px 8px;
+    color: var(--body-color);
 }
 .hdr-BIRTH { color: #36cfc9; }
 .hdr-BOOM { color: #ff6b35; }
-.hdr-STALE { color: #8a6d3b; }
-.hdr-DEAD { color: var(--body-color); }
+.hdr-STALE { color: #e6a23c; }
+.hdr-DEAD { color: #909399; }
 
-/* Scrollable panel body */
 .panel-scroll {
-    max-height: 460px;
+    max-height: 480px;
     overflow-y: auto;
     padding-right: 4px;
 }
@@ -1014,324 +1832,706 @@ onUnmounted(() => {
 }
 .meme-list { list-style: none; margin: 0; padding: 0; }
 .meme-item {
-    display: flex; justify-content: space-between; gap: 8px;
-    padding: 7px 4px; border-bottom: 1px dashed var(--el-border-color-lighter, #f0f0f0);
-    font-size: 14px; cursor: pointer; transition: background 0.2s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 6px;
+    border-bottom: 1px dashed var(--el-border-color-lighter, #f0f0f0);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.18s;
+    border-radius: 6px;
 }
-.meme-item:hover { background: var(--el-fill-color-light, #fafafa); }
-.meme-meta { color: var(--body-color); font-size: 12px; white-space: nowrap; }
-
-.panel-loading { text-align: center; padding: 10px; }
-.mini-spinner {
-    width: 20px; height: 20px; border: 2px solid #eee; border-top-color: #409eff;
-    border-radius: 50%; margin: 0 auto; animation: spin 0.7s linear infinite;
+.meme-item:hover {
+    background: var(--el-fill-color-light, #fafafa);
+    transform: translateX(2px);
 }
-.panel-end { text-align: center; color: var(--body-color); font-size: 12px; padding: 10px; }
-.panel-empty { text-align: center; color: var(--body-color); padding: 20px; }
-.sentinel { height: 1px; }
-
-/* DNA */
-.dna-loading { text-align: center; padding: 30px; color: var(--body-color); }
-.helix { display: flex; justify-content: center; gap: 6px; margin-bottom: 10px; }
-.helix-dot {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: linear-gradient(135deg, #36cfc9, #409eff);
-    animation: helix-bounce 1.2s ease-in-out infinite;
+.meme-content-wrap {
+    flex: 1;
+    min-width: 0;
 }
-@keyframes helix-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-/* DNA Graph */
-.dna-graph-layout {
-    display: flex; gap: 12px; height: calc(90vh - 200px); min-height: 480px;
+.meme-text {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--body-color);
 }
-.dna-echarts-container {
-    flex: 1; min-width: 0; height: 100%; border-radius: 12px; background: var(--content-bg);
-}
-.dna-sidebar {
-    width: 260px; flex-shrink: 0; overflow-y: auto; max-height: 100%;
-}
-.dna-info-card {
-    background: var(--card-bg); border: 1px solid var(--el-border-color-lighter, #ebeef5); border-radius: 10px; padding: 12px;
-}
-.info-header {
-    display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-}
-.info-id { font-weight: 700; color: var(--el-color-primary, #722ed1); font-size: 14px; }
-.info-text {
-    font-size: 14px; color: var(--body-color); line-height: 1.5; word-break: break-all;
-    max-height: 100px; overflow-y: auto; margin-bottom: 4px;
-}
-.info-meta { font-size: 12px; color: var(--body-color); margin-bottom: 4px; }
-.info-row { display: flex; gap: 6px; margin-bottom: 4px; font-size: 12px; }
-.info-label { min-width: 50px; font-weight: 600; color: var(--body-color); flex-shrink: 0; }
-.info-value { color: var(--body-color); word-break: break-all; }
-.info-pattern { max-height: 60px; overflow-y: auto; }
-.dna-hint { text-align: center; color: var(--body-color); padding: 60px 0; font-size: 14px; }
-@media (max-width: 768px) {
-    .dna-graph-layout { flex-direction: column; }
-    .dna-echarts-container { height: 400px; }
-    .dna-sidebar { width: 100%; max-height: 300px; }
-}
-
-/* 轨道参考圈 */
-.orbit { fill: none; stroke: #d6e4ff; stroke-width: 1; stroke-dasharray: 4 6; opacity: 0.7; }
-
-/* 连线 */
-.dna-edge {
-    fill: none; stroke: #409eff; stroke-linecap: round;
-    stroke-dasharray: 1; stroke-dashoffset: 1;
-    animation: edge-draw 0.6s ease forwards;
-    transition: opacity 0.25s;
-}
-.dna-edge.edge-PARENT, .dna-edge.edge-CHILD { stroke: #722ed1; }
-@keyframes edge-draw { to { stroke-dashoffset: 0; } }
-
-/* 中心节点卡片 */
-.dna-center-card {
-    position: absolute; transform: translate(-50%, -50%);
-    width: 280px; padding: 16px 18px; text-align: center;
-    background: linear-gradient(135deg, #722ed1, #9254de);
-    color: #fff; border-radius: 16px;
-    box-shadow: 0 8px 30px rgba(114, 46, 209, 0.35);
-    z-index: 5;
-}
-.center-badge { font-size: 12px; font-weight: 700; opacity: 0.9; margin-bottom: 8px; }
-.center-text {
-    font-size: 14px; font-weight: 600; line-height: 1.5;
-    max-height: 120px; overflow-y: auto; word-break: break-all;
-}
-.center-count { font-size: 11px; opacity: 0.8; margin-top: 8px; }
-
-/* 关联节点卡片 */
-.dna-card {
-    position: absolute; width: 250px; padding: 10px 12px;
-    background: var(--card-bg); border-radius: 12px;
-    border-left: 4px solid #409eff;
-    box-shadow: 0 3px 14px rgba(0, 0, 0, 0.08);
-    opacity: 0; animation: card-in 0.45s ease forwards;
-    transition: transform 0.2s, box-shadow 0.2s, opacity 0.25s;
-    cursor: default; z-index: 2;
-}
-@keyframes card-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } to { opacity: 1; transform: translateY(0) scale(1); } }
-.dna-card:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); z-index: 6; }
-.dna-card.dimmed { opacity: 0.35; }
-.dna-card.sim-high { border-left-color: #ff4d4f; }
-.dna-card.sim-mid { border-left-color: #fa8c16; }
-.dna-card.sim-low { border-left-color: #409eff; }
-.card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
-.card-rel { font-size: 11px; padding: 1px 8px; border-radius: 8px; background: var(--el-fill-color-light, #f0f0f0); color: var(--body-color); opacity: 0.7; }
-.dna-card.rel-PARENT .card-rel { background: var(--el-color-primary-light-8, #f9f0ff); color: var(--el-color-primary, #722ed1); }
-.dna-card.rel-CHILD .card-rel { background: var(--el-color-success-light-8, #e6fffb); color: var(--el-color-success, #13c2c2); }
-.dna-card.rel-SIMILAR .card-rel { background: var(--el-color-info-light-8, #e6f7ff); color: var(--el-color-info, #1890ff); }
-.card-pct { font-size: 13px; font-weight: 800; color: var(--body-color); }
-.card-text {
-    font-size: 13px; color: var(--body-color); line-height: 1.5; word-break: break-all;
-    max-height: 150px; overflow-y: auto;
-}
-
-/* 图例 */
-.dna-legend {
-    display: flex; align-items: center; gap: 16px; justify-content: center;
-    margin-top: 12px; font-size: 12px; color: var(--body-color); opacity: 0.7; flex-wrap: wrap;
-}
-.legend-item { display: flex; align-items: center; gap: 5px; }
-.legend-item .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-.swatch.sim-high { background: #ff4d4f; }
-.swatch.sim-mid { background: #fa8c16; }
-.swatch.sim-low { background: #409eff; }
-.line-swatch { width: 22px; height: 0; border-top: 3px solid #409eff; display: inline-block; }
-.line-swatch.dashed { border-top-style: dashed; border-top-color: var(--el-color-primary, #722ed1); }
-.legend-hint { color: var(--body-color); opacity: 0.6; font-size: 11px; }
-.empty { color: var(--body-color); text-align: center; padding: 16px; }
-.tag-list {
+.meme-meta {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 6px;
-    .tag-item {
-        font-size: 13px;
-        .tag-icon-wrapper {
-            height: 100%;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            .tag-icon {
-                width: 16px;
-                object-fit: cover;
-                vertical-align: middle;
-            }
-            .tag-label { vertical-align: middle; }
-        }
-    }
+    flex-shrink: 0;
 }
-.submit-time { color: var(--body-color); opacity: 0.6; font-size: 12px; }
-
-/* Meme Meta */
-.meme-meta {
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    font-size: 12px; color: var(--body-color);
+.meta-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+}
+.meta-cnt {
+    font-size: 11px;
+    font-weight: 700;
+    color: #409eff;
+}
+.meta-age {
+    font-size: 10px;
+    color: var(--body-color);
+    opacity: 0.6;
 }
 .dna-badge {
-    color: var(--el-color-primary, #722ed1); cursor: pointer; font-weight: 600;
-    transition: color 0.2s;
-    &:hover { color: #409eff; }
-}
-.dna-tip { font-size: 13px; color: var(--body-color); }
-
-/* DNA Search Dialog */
-.dna-search-loading { text-align: center; color: var(--body-color); padding: 20px; }
-.dna-search-empty { text-align: center; color: var(--body-color); padding: 20px; }
-.dna-search-list { list-style: none; margin: 12px 0 0; padding: 0; max-height: 360px; overflow-y: auto; }
-.dna-search-item {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 12px; border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0); cursor: pointer;
-    transition: background 0.15s;
-    &:hover { background: var(--el-fill-color-light, #f5f5f5); }
-}
-.dna-search-text { font-size: 14px; flex: 1; margin-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dna-search-cnt { font-size: 12px; color: var(--body-color); flex-shrink: 0; }
-
-/* DNA Legend 复选框 */
-.dna-legend {
-    margin-top: 12px; padding: 10px 12px; background: var(--el-fill-color-blank, #fafafa);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5); border-radius: 8px; font-size: 12px;
-}
-.legend-header { font-weight: 700; color: var(--body-color); margin-bottom: 6px; }
-.legend-items { display: flex; flex-wrap: wrap; gap: 8px 16px; }
-.legend-checkbox {
-    display: flex; align-items: center; gap: 4px; cursor: pointer;
-    padding: 2px 6px; border-radius: 4px; transition: background 0.15s;
-    &:hover { background: #f0f0f0; }
-}
-.legend-checkbox input { width: 14px; height: 14px; accent-color: #409eff; }
-.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.legend-hint { color: var(--body-color); opacity: 0.6; font-size: 11px; }
-
-/* 演变流程：DNA 弹窗内，DNA 力导向图下方 */
-.evolution-block {
-    margin: 18px 0 4px;
-    padding: 16px 18px;
-    background: var(--card-bg);
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-radius: 14px;
-}
-.evolution-block-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.evolution-block-title { font-size: 15px; font-weight: 700; color: var(--body-color); }
-.evolution-block-sub { font-size: 12px; color: var(--body-color); opacity: 0.7; margin-top: 4px; }
-.evolution-block-sub .dot { margin: 0 6px; opacity: 0.5; }
-.evolution-block-sub .warn { color: #fa8c16; }
-.evolution-block-actions { display: flex; gap: 4px; flex-shrink: 0; }
-.evolution-loading { display: flex; justify-content: center; padding: 16px; }
-.evolution-flow { padding-top: 4px; }
-.flow-rail {
-    display: flex;
-    align-items: stretch;
-    gap: 0;
-    overflow-x: auto;
-    overflow-y: hidden;
-    padding: 6px 4px 14px;
-    scrollbar-width: thin;
-}
-.flow-rail.rail-empty { padding-top: 0; }
-.flow-node {
-    flex: 0 0 auto;
-    min-width: 168px;
-    max-width: 220px;
-    margin-right: 18px;
-    padding: 10px 12px;
-    background: var(--content-bg);
-    border-radius: 10px;
-    border: 1px solid var(--el-border-color-lighter, #ebeef5);
-    border-left: 3px solid #d9d9d9;
-    cursor: pointer;
-    position: relative;
-    transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-}
-.flow-node:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
-.flow-node-ancestor { border-left-color: #722ed1; }
-.flow-node-center {
-    border-left-color: #fa8c16;
-    background: linear-gradient(135deg, rgba(250,140,22,0.08), rgba(250,140,22,0.02));
-    box-shadow: 0 2px 8px rgba(250,140,22,0.18);
-}
-.flow-node-descendant { border-left-color: #13c2c2; }
-.flow-node-tag {
-    display: inline-block;
+    background: linear-gradient(135deg, rgba(114, 46, 209, 0.15), rgba(64, 158, 255, 0.15));
+    border: 1px solid rgba(114, 46, 209, 0.35);
+    color: var(--el-color-primary, #722ed1);
     font-size: 11px;
-    padding: 1px 8px;
-    border-radius: 10px;
-    background: var(--el-fill-color-light, #f0f0f0);
-    color: var(--body-color);
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    &:hover {
+        background: #722ed1;
+        color: #fff;
+        box-shadow: 0 0 10px rgba(114, 46, 209, 0.5);
+    }
+}
+
+/* 梗悬停浮层 */
+.meme-hover-card {
+    font-size: 12px;
+    line-height: 1.5;
+}
+.hover-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     margin-bottom: 4px;
 }
-.flow-node-ancestor .flow-node-tag { background: #f9f0ff; color: #722ed1; }
-.flow-node-center .flow-node-tag { background: #fff7e6; color: #d46b08; }
-.flow-node-descendant .flow-node-tag { background: #e6fffb; color: #13c2c2; }
+.hover-id { font-weight: 700; color: #409eff; }
+.hover-stage { font-weight: 700; }
+.hover-text {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    word-break: break-all;
+}
+.hover-stats {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+}
+.stat-pill {
+    background: var(--el-fill-color-light, #f0f0f0);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    color: var(--body-color);
+}
+.submit-time { font-size: 11px; color: var(--body-color); opacity: 0.65; margin-bottom: 4px; }
+.hover-footer-action { text-align: right; margin-top: 6px; }
 
-html.dark .flow-node-ancestor .flow-node-tag { background: rgba(114, 46, 209, 0.22); color: #d3adf7; }
-html.dark .flow-node-center .flow-node-tag { background: rgba(212, 107, 8, 0.22); color: #ffd591; }
-html.dark .flow-node-descendant .flow-node-tag { background: rgba(19, 194, 194, 0.22); color: #87e8de; }
-.flow-node-id { font-size: 12px; color: var(--body-color); opacity: 0.6; }
-.flow-node-text {
-    font-size: 13px; font-weight: 600; color: var(--body-color);
+/* DNA Search Dialog Inner */
+.search-dialog-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.quick-pick-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.quick-label {
+    color: var(--body-color);
+    opacity: 0.8;
+}
+.dna-search-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 24px;
+    color: var(--body-color);
+}
+.dna-search-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: 380px;
+    overflow-y: auto;
+}
+.dna-search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0);
+    cursor: pointer;
+    transition: background 0.15s;
+    &:hover {
+        background: var(--el-fill-color-light, #f5f5f5);
+    }
+}
+.dna-item-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+}
+.dna-search-id { font-size: 12px; font-weight: 700; color: #409eff; flex-shrink: 0; }
+.dna-search-text { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--body-color); }
+.dna-item-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.dna-search-cnt { font-size: 11px; color: var(--body-color); opacity: 0.7; }
+.dna-search-empty {
+    text-align: center;
+    padding: 30px 10px;
+    color: var(--body-color);
+    opacity: 0.8;
+}
+.empty-icon { font-size: 32px; display: block; margin-bottom: 6px; }
+
+/* 核心弹窗头部自定义 */
+.dialog-header-custom {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-right: 28px;
+}
+.dialog-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.dialog-icon { font-size: 22px; }
+.dialog-title {
+    font-size: 18px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #36cfc9, #409eff, #722ed1);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+.dialog-center-id {
+    background: rgba(64, 158, 255, 0.15);
+    color: #409eff;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+/* 穿梭轨迹导航 */
+.shuttle-breadcrumbs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: var(--el-fill-color-light, #f8f9fa);
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+}
+.trail-label { font-weight: 700; color: var(--body-color); }
+.trail-chips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+}
+.trail-chip {
+    cursor: pointer;
+    color: #409eff;
+    transition: opacity 0.2s;
+    &:hover { text-decoration: underline; }
+}
+.trail-sep { margin-left: 4px; color: var(--body-color); opacity: 0.5; }
+.trail-chip.active { font-weight: 700; color: #fa8c16; }
+.back-btn { margin-left: auto; font-size: 11px; }
+
+.dialog-view-tabs {
+    align-self: flex-start;
+    margin-top: 2px;
+}
+
+/* 演变世系流 (Flow View) 容器 */
+.evolution-flow-container {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.flow-summary-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 8px 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
+    font-size: 12px;
+}
+.summary-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.status-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #52c41a;
+    box-shadow: 0 0 8px #52c41a;
+}
+.summary-stat { color: var(--body-color); }
+.summary-stat .split { margin: 0 6px; opacity: 0.4; }
+.summary-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 三栏亲缘卡片链 (母体 ← 当前中心 → 衍生) */
+.evolution-columns-layout {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 14px;
+    align-items: stretch;
+    min-height: 480px;
+}
+@media (max-width: 900px) {
+    .evolution-columns-layout {
+        grid-template-columns: 1fr;
+    }
+}
+.evo-column {
+    background: var(--card-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+}
+.column-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+.col-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--body-color);
+}
+.col-badge {
+    background: var(--el-fill-color-light, #f0f0f0);
+    padding: 1px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.center-badge {
+    background: rgba(250, 140, 22, 0.15);
+    color: #fa8c16;
+}
+.column-cards-scroll {
+    flex: 1;
+    overflow-y: auto;
+    max-height: 520px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-right: 4px;
+}
+
+/* 亲缘卡片样式 */
+.evolution-card {
+    background: var(--content-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    position: relative;
+    &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+}
+.card-ancestor {
+    border-left: 3px solid #722ed1;
+    &:hover {
+        border-color: #722ed1;
+    }
+}
+.card-descendant {
+    border-left: 3px solid #13c2c2;
+    &:hover {
+        border-color: #13c2c2;
+    }
+}
+.card-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+.card-id { font-size: 11px; font-weight: 700; color: #409eff; }
+.mutation-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 4px;
+    border: 1px solid;
+}
+.card-time { font-size: 10px; color: var(--body-color); opacity: 0.6; }
+.card-text {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--body-color);
     line-height: 1.4;
-    margin-top: 4px;
     word-break: break-all;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
+    margin-bottom: 6px;
 }
-.flow-node-time { font-size: 11px; color: var(--body-color); opacity: 0.6; margin-top: 4px; }
-.flow-node::after {
-    content: '→';
-    position: absolute;
-    right: -16px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--el-color-primary, #409eff);
-    font-size: 18px;
-    pointer-events: none;
-    opacity: 0.7;
+.card-evidence-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
 }
-.flow-node:last-child::after { display: none; }
-.flow-empty { text-align: center; color: var(--body-color); opacity: 0.6; padding: 12px 0 6px; }
+.evi-score {
+    font-weight: 700;
+    color: #409eff;
+}
+.evi-highlight {
+    background: var(--el-fill-color-light, #f0f0f0);
+    padding: 1px 6px;
+    border-radius: 4px;
+    color: var(--body-color);
+    opacity: 0.75;
+}
+.card-bottom-action {
+    font-size: 11px;
+    color: #409eff;
+    opacity: 0.85;
+    text-align: right;
+    font-weight: 600;
+}
 
-/* 流程图：按投稿时间纵轴的有向无环图 */
+/* 优雅容错卡片 */
+.graceful-empty-box {
+    padding: 24px 16px;
+    text-align: center;
+    border-radius: 10px;
+    margin: auto 0;
+}
+.root-box {
+    background: linear-gradient(135deg, rgba(114, 46, 209, 0.05), rgba(64, 158, 255, 0.05));
+    border: 1px dashed rgba(114, 46, 209, 0.3);
+}
+.frontier-box {
+    background: linear-gradient(135deg, rgba(19, 194, 194, 0.05), rgba(82, 196, 26, 0.05));
+    border: 1px dashed rgba(19, 194, 194, 0.3);
+}
+.empty-badge {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--body-color);
+    margin-bottom: 8px;
+}
+.empty-desc {
+    font-size: 12px;
+    color: var(--body-color);
+    line-height: 1.6;
+    margin-bottom: 6px;
+    opacity: 0.88;
+}
+.empty-sub {
+    font-size: 11px;
+    color: var(--body-color);
+    opacity: 0.65;
+}
+
+/* 当前核心梗展示卡片 */
+.center-focus-card {
+    position: relative;
+    border-radius: 12px;
+    padding: 2px;
+    background: linear-gradient(135deg, #fa8c16, #722ed1, #36cfc9);
+    box-shadow: 0 4px 24px rgba(250, 140, 22, 0.2);
+    margin-top: 10px;
+}
+.focus-card-inner {
+    background: var(--card-bg);
+    border-radius: 10px;
+    padding: 16px;
+}
+.focus-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.focus-id-tag {
+    font-size: 13px;
+    font-weight: 800;
+    color: #fa8c16;
+}
+.focus-time { font-size: 11px; color: var(--body-color); opacity: 0.65; }
+.focus-text {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--body-color);
+    word-break: break-all;
+}
+.dna-feature-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+}
+.feature-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+.feat-label {
+    min-width: 60px;
+    font-weight: 700;
+    color: var(--body-color);
+    opacity: 0.75;
+    flex-shrink: 0;
+}
+.feat-val {
+    color: var(--body-color);
+    word-break: break-all;
+}
+.template-code {
+    font-family: monospace;
+    color: #722ed1;
+    font-weight: 600;
+}
+.slot-val { color: #fa8c16; }
+.kw-val { color: #13c2c2; }
+
+/* 拓扑图与单体原初基因图谱 */
+.dna-topology-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.dna-single-genomic-card {
+    padding: 60px 20px;
+    text-align: center;
+    background: var(--card-bg);
+    border-radius: 12px;
+    border: 1px dashed var(--el-border-color-lighter, #ebeef5);
+}
+.single-card-inner {
+    max-width: 500px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+.dna-pulse-icon {
+    font-size: 40px;
+    animation: helix-bounce 1.4s ease infinite;
+}
+.single-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+    color: var(--body-color);
+}
+.single-desc {
+    font-size: 13px;
+    color: var(--body-color);
+    opacity: 0.8;
+    line-height: 1.6;
+    margin: 0;
+}
+.single-features {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+.tag-pill {
+    background: var(--el-fill-color-light, #f0f0f0);
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+}
+.single-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+/* Timeline ECharts Wrap */
 .evolution-chart-wrap {
-    display: flex; flex-direction: column; gap: 6px;
-    padding: 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 .evolution-echarts {
     width: 100%;
-    height: 460px;
+    height: 480px;
     border-radius: 10px;
-    background: linear-gradient(180deg, #fafafa 0%, #fff 100%);
+    background: var(--card-bg);
     border: 1px solid var(--el-border-color-lighter, #ebeef5);
-
-    html.dark & {
-        background: linear-gradient(180deg, #151a22 0%, #1a1f27 100%);
-        border-color: var(--el-border-color);
-    }
 }
 .evolution-chart-hint {
-    display: flex; flex-wrap: wrap; gap: 14px;
-    font-size: 11px; color: var(--body-color); opacity: 0.65;
-    padding: 0 4px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    font-size: 11px;
+    color: var(--body-color);
+    opacity: 0.75;
+    padding: 2px 4px;
 }
 .evolution-chart-hint .hint-axis { color: #409eff; }
 .evolution-chart-hint .hint-line { color: #13c2c2; }
-.evolution-chart-hint .hint-line.dashed {
-    color: #722ed1;
-    border-top: 1px dashed #722ed1;
-    padding-top: 1px;
-}
+.evolution-chart-hint .hint-hint { margin-left: auto; color: #fa8c16; }
 
-@media (max-width: 640px) {
-    .flow-node { min-width: 140px; max-width: 180px; }
-    .evolution-block-header { flex-direction: column; align-items: stretch; }
-    .evolution-block-actions { justify-content: flex-end; }
-    .evolution-echarts { height: 360px; }
+/* Force Layout Graph */
+.dna-graph-layout {
+    display: flex;
+    gap: 12px;
+    height: 520px;
+}
+.dna-echarts-container {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border-radius: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+}
+.dna-sidebar {
+    width: 270px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    max-height: 100%;
+}
+.dna-info-card {
+    background: var(--card-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 10px;
+    padding: 14px;
+}
+.info-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+}
+.info-id { font-weight: 800; color: #722ed1; font-size: 14px; }
+.info-text {
+    font-size: 14px;
+    color: var(--body-color);
+    line-height: 1.5;
+    word-break: break-all;
+    max-height: 100px;
+    overflow-y: auto;
+    margin-bottom: 4px;
+}
+.info-meta { font-size: 11px; color: var(--body-color); opacity: 0.7; margin-bottom: 4px; }
+.info-row { display: flex; gap: 6px; margin-bottom: 4px; font-size: 12px; }
+.info-label { min-width: 52px; font-weight: 600; color: var(--body-color); opacity: 0.75; flex-shrink: 0; }
+.info-value { color: var(--body-color); word-break: break-all; }
+.info-action { margin-top: 10px; text-align: center; }
+.dna-hint { text-align: center; color: var(--body-color); opacity: 0.7; padding: 60px 10px; font-size: 13px; }
+
+/* DNA Legend */
+.dna-legend {
+    margin-top: 10px;
+    padding: 10px 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--el-border-color-lighter, #ebeef5);
+    border-radius: 8px;
+    font-size: 12px;
+}
+.legend-header { font-weight: 700; color: var(--body-color); margin-bottom: 6px; }
+.legend-items { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.legend-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: background 0.15s;
+    &:hover { background: rgba(0,0,0,0.05); }
+}
+.legend-checkbox input { width: 14px; height: 14px; accent-color: #409eff; }
+.legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+.legend-hint { color: var(--body-color); opacity: 0.65; font-size: 11px; margin-top: 6px; display: block; }
+
+/* General animations & Spinners */
+.loading { text-align: center; color: var(--body-color); padding: 40px; }
+.spinner { width: 36px; height: 36px; border: 3px solid #eee; border-top-color: #36cfc9; border-radius: 50%; margin: 0 auto 10px; animation: spin 0.8s linear infinite; }
+.mini-spinner { width: 18px; height: 18px; border: 2px solid #eee; border-top-color: #409eff; border-radius: 50%; margin: 0 auto; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.dna-loading { text-align: center; padding: 40px 10px; color: var(--body-color); }
+.helix { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+.helix-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #36cfc9, #409eff);
+    animation: helix-bounce 1.2s ease-in-out infinite;
+}
+@keyframes helix-bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.loading-text { font-size: 14px; font-weight: 700; }
+.loading-sub { font-size: 12px; font-weight: normal; opacity: 0.75; display: block; margin-top: 4px; }
+.panel-loading { text-align: center; padding: 10px; }
+.panel-end { text-align: center; color: var(--body-color); opacity: 0.6; font-size: 12px; padding: 10px; }
+.panel-empty { text-align: center; color: var(--body-color); opacity: 0.6; padding: 20px; }
+.sentinel { height: 1px; }
+
+/* Tag List in Popovers */
+.tag-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 6px;
+    .tag-item {
+        font-size: 11px;
+        .tag-icon-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            .tag-icon { width: 14px; height: 14px; object-fit: cover; }
+        }
+    }
 }
 </style>

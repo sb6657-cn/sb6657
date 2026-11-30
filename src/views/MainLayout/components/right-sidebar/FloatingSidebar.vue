@@ -10,6 +10,19 @@
             </el-button>
         </div>
 
+        <div
+            v-if="showAnnualHotList && !isMobile"
+            class="draggable annual-hot-list-draggable"
+            :style="{ left: `${annualX}vw`, top: `${annualY}px` }"
+            @mousedown="startDrag($event, 'annual')"
+            v-show="isAnnualVisible"
+        >
+            <AnnualHotList />
+            <el-button class="close-button annual-close-button" @click.stop="closeAnnual" type="primary" circle text>
+                <X :size="16" style="color: #ff4757;" />
+            </el-button>
+        </div>
+
         <el-popover placement="left" title="" :width="300" trigger="hover" :visible="qqGroupHintVisible" content="官方交流群🐧:1070269456、526042235">
             <template #reference>
                 <el-button class="official-group-button" plain @mouseenter="qqGroupHintVisible = true" @mouseleave="qqGroupHintVisible = false" @click="qqGroupDialogVisible = true">
@@ -62,6 +75,7 @@
 
 <script setup lang="ts">
 import ChatRoom from '@/components/ChatRoom.vue';
+import AnnualHotList from '@/components/AnnualHotList.vue';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import { useIsMobile } from '@/composables/useIsMobile';
 import { X } from '@lucide/vue';
@@ -75,7 +89,10 @@ const props = defineProps<{
 
 const chatX = ref(85);
 const chatY = ref(110);
+const annualX = ref(8.9);
+const annualY = ref(140);
 const isChatVisible = ref(true);
+const isAnnualVisible = ref(true);
 const isDragging = ref(false);
 const qqGroupDialogVisible = ref(false);
 const adImageDialogVisible = ref(false);
@@ -86,11 +103,24 @@ const showInlineHomePanels = useMediaQuery('(max-width: 1200px)');
 const popoverVisible = ref(true);
 const layoutAdVisible = ref(true);
 const layoutAdClosed = ref(false);
+const manualAnnualOpen = ref(false);
 let hintTimer: ReturnType<typeof setTimeout> | null = null;
 let removeDragListeners: (() => void) | null = null;
 
 const isHomeRoute = computed(() => props.isHomeRoute);
 const showHomeWordCloud = computed(() => isHomeRoute.value && !showInlineHomePanels.value);
+
+const showAnnualHotList = computed(() => {
+    if (!isHomeRoute.value) {
+        return false;
+    }
+    if (manualAnnualOpen.value) {
+        return true;
+    }
+    const today = new Date();
+    const month = today.getMonth() + 1;
+    return (month === 12 && today.getDate() >= 1) || (month === 1 && today.getDate() <= 15);
+});
 const adLink = 'https://yousheng186.com/activity/login/1?promotionCode=6657';
 
 const adImage = computed(() => {
@@ -117,14 +147,19 @@ watch(
     { immediate: true }
 );
 
-const startDrag = (event: MouseEvent) => {
+const startDrag = (event: MouseEvent, component: 'chat' | 'annual' = 'chat') => {
+    const target = event.target as HTMLElement | null;
+    if (component === 'annual' && target?.closest('input, textarea, button, a, select, [role="button"], .el-input, .el-button, .el-radio, .el-pagination')) {
+        return;
+    }
+
     event.preventDefault();
     removeDragListeners?.();
 
     const initialMouseX = event.clientX;
     const initialMouseY = event.clientY;
-    const initialX = chatX.value;
-    const initialY = chatY.value;
+    const initialX = component === 'chat' ? chatX.value : annualX.value;
+    const initialY = component === 'chat' ? chatY.value : annualY.value;
     isDragging.value = true;
 
     const dragging = (moveEvent: MouseEvent) => {
@@ -134,8 +169,13 @@ const startDrag = (event: MouseEvent) => {
 
         const deltaX = moveEvent.clientX - initialMouseX;
         const deltaY = moveEvent.clientY - initialMouseY;
-        chatX.value = initialX + deltaX / 19.2;
-        chatY.value = initialY + deltaY;
+        if (component === 'chat') {
+            chatX.value = initialX + deltaX / 19.2;
+            chatY.value = initialY + deltaY;
+        } else {
+            annualX.value = initialX + deltaX / 19.2;
+            annualY.value = initialY + deltaY;
+        }
     };
 
     const stopDrag = () => {
@@ -156,6 +196,17 @@ const closeChat = () => {
     isChatVisible.value = false;
 };
 
+const closeAnnual = () => {
+    isAnnualVisible.value = false;
+};
+
+const openAnnualTop20 = () => {
+    manualAnnualOpen.value = true;
+    isAnnualVisible.value = true;
+    annualX.value = 8.9;
+    annualY.value = 140;
+};
+
 const closeLayoutAd = () => {
     layoutAdClosed.value = true;
     layoutAdVisible.value = false;
@@ -163,6 +214,7 @@ const closeLayoutAd = () => {
 };
 
 onMounted(() => {
+    window.addEventListener('open-annual-top20', openAnnualTop20);
     hintTimer = setTimeout(() => {
         qqGroupHintVisible.value = false;
         sponsorHintVisible.value = false;
@@ -173,6 +225,7 @@ onBeforeUnmount(() => {
     if (hintTimer) {
         clearTimeout(hintTimer);
     }
+    window.removeEventListener('open-annual-top20', openAnnualTop20);
     removeDragListeners?.();
 });
 </script>
@@ -218,6 +271,15 @@ onBeforeUnmount(() => {
     position: fixed;
     cursor: Move;
     z-index: 100;
+}
+
+.annual-hot-list-draggable {
+    width: 500px;
+}
+
+.annual-close-button {
+    right: auto;
+    left: 460px;
 }
 
 .official-group-button {
@@ -294,6 +356,10 @@ onBeforeUnmount(() => {
     }
 
     .chat-room-draggable {
+        display: none;
+    }
+
+    .annual-hot-list-draggable {
         display: none;
     }
 
