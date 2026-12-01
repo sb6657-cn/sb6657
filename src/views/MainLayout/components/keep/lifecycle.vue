@@ -168,7 +168,7 @@
                         <span class="hdr-count">{{ stageCount(stage.key) }}</span>
                     </div>
 
-                    <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)">
+                    <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)" @scroll="handlePanelScroll(stage.key, $event)">
                         <ul class="meme-list">
                             <li
                                 v-for="m in panels[stage.key].items"
@@ -587,8 +587,8 @@ memeTagsStore.tagsLoaded.then(() => { allTags.value = memeTagsStore.memeTags; })
 
 interface StageStat { stage: string; cnt: number; }
 interface MemeRow { barrageId: number; barrage: string; cnt: number; likes?: number; submitTime?: string; tags?: string; trend7d?: number; }
-interface PageResult<T> { list: T[]; total: number; isLastPage: boolean; }
-interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; }
+interface PageResult<T> { list: T[]; total: number; lastPage?: boolean; isLastPage?: boolean; }
+interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; error: boolean; retryAt: number; }
 
 const timeline = [
     { key: 'BIRTH', name: '新生儿', code: 'NEW' },
@@ -637,7 +637,7 @@ const STAGE_CRITERIA: Record<string, { label: string; badge: string; rule: strin
 const dashLoading = ref(true);
 const stageStats = ref<StageStat[]>([]);
 const panels = reactive<Record<string, PanelState>>({});
-for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false };
+for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false, error: false, retryAt: 0 };
 
 // 控制台快捷搜索与操作
 const quickSearchKey = ref('');
@@ -995,16 +995,53 @@ async function loadDashboard() {
     if (!res._failure && res.flatData) stageStats.value = res.flatData.stages || [];
 }
 
+// 加载失败只提示一次，用户继续触底仍可重试
+let stageErrorTipShown = false;
+
 async function loadStage(key: string) {
     const p = panels[key];
     if (p.loading || p.isLast) return;
     p.loading = true;
-    const res = await get<PageResult<MemeRow>>(`${API.LIFECYCLE_STAGE}/${key}?pageNum=${p.pageNum + 1}&pageSize=20`);
-    p.loading = false;
-    if (!res._failure && res.flatData) {
-        p.items.push(...(res.flatData.list || []));
+    try {
+        const res = await get<PageResult<MemeRow>>(`${API.LIFECYCLE_STAGE}/${key}?pageNum=${p.pageNum + 1}&pageSize=20`);
+        if (res._failure || !res.flatData) throw new Error('stage request failed');
+        const seen = new Set(p.items.map(i => i.barrageId));
+        const fresh: MemeRow[] = [];
+        for (const row of res.flatData.list || []) {
+            if (seen.has(row.barrageId)) continue;
+            seen.add(row.barrageId);
+            fresh.push(row);
+        }
+        p.items.push(...fresh);
         p.pageNum++;
-        p.isLast = res.flatData.isLastPage;
+        p.error = false;
+        p.isLast = !!((res.flatData.lastPage ?? res.flatData.isLastPage) || fresh.length === 0);
+    } catch {
+        p.error = true;
+        if (!stageErrorTipShown) {
+            stageErrorTipShown = true;
+            ElMessage.error('阶段数据加载失败，请检查网络后继续下滑重试');
+        }
+    } finally {
+        p.loading = false;
+    }
+}
+
+// 失败后继续下滑或网络恢复时重试
+function handlePanelScroll(key: string, e: Event) {
+    const p = panels[key];
+    if (!p.error || p.loading || p.isLast) return;
+    const el = e.currentTarget as HTMLElement | null;
+    if (!el || el.scrollTop + el.clientHeight < el.scrollHeight - 80) return;
+    const now = Date.now();
+    if (now - p.retryAt < 1000) return;
+    p.retryAt = now;
+    void loadStage(key);
+}
+
+function retryFailedStages() {
+    for (const key of STAGE_KEYS) {
+        if (panels[key].error) void loadStage(key);
     }
 }
 
@@ -1499,6 +1536,7 @@ function applyFilter() {
 }
 
 onMounted(async () => {
+    window.addEventListener('online', retryFailedStages);
     await loadDashboard();
     await nextTick();
     for (const key of STAGE_KEYS) {
@@ -1532,6 +1570,7 @@ watch(
 );
 
 onUnmounted(() => {
+    window.removeEventListener('online', retryFailedStages);
     observers.forEach(o => o.disconnect());
     if (evolutionChart) {
         evolutionChart.dispose();
