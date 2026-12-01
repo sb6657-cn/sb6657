@@ -32,7 +32,7 @@ const httpInstance = axios.create({
     // baseURL: "http://127.0.0.1:9999",
     timeout: 60000, // 默认超时时间
 }) as BackendHttpInstance;
-export const sbVersion = 'V3.16.8.20261130';
+export const sbVersion = 'V3.16.9.20261201';
 
 interface req<T> {
     url: string;
@@ -224,6 +224,8 @@ httpInstance.interceptors.response.use(
         } else if (code === 601) {
             ElMessage({ message: msg, type: 'warning' });
             return Promise.reject(new Error(msg));
+        } else if (code === 600 && res.config.url?.includes('/machine/hotTop20/pick')) {
+            return Promise.resolve(res.data);
         } else if (code !== 200) {
             ElNotification.error({ title: msg });
             return Promise.reject('error');

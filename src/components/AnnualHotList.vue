@@ -70,7 +70,7 @@
                         </template>
                     </el-table-column>
                     <el-table-column prop="barrage" min-width="200" label="获奖烂梗" />
-                    <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
+                    <el-table-column prop="pickCnt" label="提名次数" label-class-name="pick-count-header" width="90" align="center" />
                 </el-table>
             </div>
 
@@ -89,7 +89,7 @@
                         </template>
                     </el-table-column>
                     <el-table-column prop="barrage" min-width="200" label="获奖烂梗" />
-                    <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
+                    <el-table-column prop="pickCnt" label="提名次数" label-class-name="pick-count-header" width="90" align="center" />
                 </el-table>
             </div>
         </div>
@@ -102,8 +102,8 @@
             <!-- 根据不同数据源显示不同的序号列 -->
             <el-table-column v-if="isQuery" width="50" prop="id" label="序号"></el-table-column>
             <el-table-column v-else width="50" prop="barrageId" label="序号"></el-table-column>
-            <el-table-column v-if="isQuery === false && stage === 1" prop="barrage" min-width="90"
-                label="&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;目前的提名榜" />
+            <el-table-column v-if="isQuery === false && stage === 1" prop="barrage" :min-width="isFinish ? 90 : 180"
+                :label="'目前的提名榜' + (isFinish ? '' : '（无序）')" label-class-name="nomination-list-header" />
             <el-table-column v-if="isQuery === true" prop="barrage" min-width="90"
                 label="&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;&#12288;可提名的烂梗" />
             <el-table-column v-if="isQuery === false && stage !== 1" prop="barrage" min-width="90"
@@ -113,14 +113,14 @@
                     <el-button type="primary" label="" @click.stop="pick(scope.row)">提名</el-button>
                 </template>
             </el-table-column>
-            <el-table-column v-if="!isQuery" prop="pickCnt" label="提名次数" width="90" align="center" />
+            <el-table-column v-if="!isQuery && isFinish" prop="pickCnt" label="提名次数" label-class-name="pick-count-header" width="90" align="center" />
             <el-table-column v-if="isQuery && stage === 1" prop="cnt" label="复制次数" width="55" />
         </el-table>
         <div class="pagination-wrapper" v-if="isTableVisible && stage !== 4">
             <!-- 分页 -->
             <div>
-                <el-pagination background layout="prev, pager, next, jumper" :total="data.total" :pager-count="5"
-                    :page-size="data.pageSize" @current-change="handlePageChange"></el-pagination>
+                <el-pagination background layout="prev, pager, next, jumper" :total="data.total" :pager-count="4"
+                    :page-size="data.pageSize" :current-page="data.currentPage" @current-change="handlePageChange"></el-pagination>
             </div>
         </div>
 
@@ -136,13 +136,13 @@
                     </template>
                 </el-table-column>
                 <el-table-column prop="barrage" min-width="100" label="" />
-                <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
+                <el-table-column v-if="isFinish" prop="pickCnt" label="提名次数" label-class-name="pick-count-header" width="90" align="center" />
             </el-table>
             <div class="pagination-wrapper" v-if="isTableVisible">
                 <!-- 分页 -->
                 <div v-if="isHot">
-                    <el-pagination background layout="prev, pager, next, jumper" :total="data.total" :pager-count="5"
-                        :page-size="data.pageSize" @current-change="handleHotPageChange"></el-pagination>
+                    <el-pagination background layout="prev, pager, next, jumper" :total="data.total" :pager-count="4"
+                        :page-size="data.pageSize" :current-page="data.top20Page" @current-change="handleHotPageChange"></el-pagination>
                 </div>
             </div>
         </el-dialog>
@@ -261,7 +261,7 @@ const getMaxPickCnt = () => {
 const pickCntKey = getPickCntKey();
 const maxPickCnt = getMaxPickCnt();
 const pickCnt = ref(Number(localStorage.getItem(pickCntKey) ?? maxPickCnt));
-const isFinish = ref(true);
+const isFinish = ref(false);
 const Preloader = () => {
     // 阶段3才需要初始化奖项
     if (stage === 3) {
@@ -292,9 +292,7 @@ const Preloader = () => {
     } else {
         pickCnt.value = Number(storedPickCnt);
     }
-    if (pickCnt.value > 0) {
-        isFinish.value = false;
-    }
+    isFinish.value = pickCnt.value <= 0;
 }
 Preloader()
 
@@ -347,6 +345,7 @@ const data = reactive<{
     total: number
     pageSize: number
     currentPage: number
+    top20Page: number
 }>({
     tableData: [],
     top20Data: [],
@@ -355,12 +354,37 @@ const data = reactive<{
     total: 0,
     pageSize: 10,
     currentPage: 1,
+    top20Page: 1,
 })
 
 const dialogVisible = ref(false);
 
 const selectedRow = ref<any>(null);
 const getBarrageId = (row: any) => row?.barrageId ?? row?.id ?? row?.barrage_id;
+const showExhaustedRanking = () => {
+    isFinish.value = true;
+    isQuery.value = false;
+    isHot.value = true;
+    isTableVisible.value = true;
+    data.currentPage = 1;
+    loading.value = true;
+
+    httpInstance.get<AnnualListData>('/machine/hotTop20/loadTop20', {
+        params: { pageNum: 1, pageSize: data.pageSize },
+    }).then(res => {
+        data.total = res.data?.total || 0;
+        data.tableData = res.data?.list || [];
+        if (stage === 3) {
+            data.top20Page = 1;
+            data.top20Data = data.tableData;
+        }
+    }).finally(() => {
+        loading.value = false;
+    }).catch(() => undefined);
+    httpInstance.get<number>('/machine/hotTop20/pickSum').then(res => {
+        pickSum.value = res.data;
+    });
+};
 const open = async (row: any) => {
     if (stage === 3 && pickCnt.value <= 1) {
         setTimeout(() => {
@@ -464,6 +488,11 @@ const pickHot = () => {
     httpInstance.post('/machine/hotTop20/pick', requestData).then((res: any) => {
         dialogVisible.value = false
         if (res.code == 600) {
+            if (res.data === 'lst=0') {
+                pickCnt.value = 0;
+                localStorage.setItem(pickCntKey, '0');
+                showExhaustedRanking();
+            }
             ElMessageBox.alert(res.msg, res.msg, {
                 confirmButtonText: 'OK',
             });
@@ -493,6 +522,9 @@ const pickHot = () => {
         }
         pickCnt.value -= 1;
         localStorage.setItem(pickCntKey, pickCnt.value.toString());
+        if (pickCnt.value <= 0) {
+            showExhaustedRanking();
+        }
 
         // 第三阶段才更新奖项状态
         if (stage === 3) {
@@ -620,6 +652,7 @@ const loadTop20 = (pageNum: number | MouseEvent = 1) => {
     isHot.value = true;
     isQuery.value = false;
     loading.value = true;
+    data.top20Page = page;
     httpInstance.get<AnnualListData>('/machine/hotTop20/loadTop20', {
         params: {
             pageNum: page,
@@ -634,12 +667,13 @@ const loadTop20 = (pageNum: number | MouseEvent = 1) => {
 }
 const openTop20 = () => {
     data.currentPage = 1
+    data.top20Page = 1
     top20.value = true
     loadTop20(1)
 }
 
 const handleHotPageChange = (page: number) => {
-    data.currentPage = page;
+    data.top20Page = page;
     loadTop20(page);
 }
 
@@ -908,6 +942,12 @@ const handlePageChange = (page: number) => {
 }
 
 @media (max-width: 768px) {
+    :deep(.nomination-list-header .cell),
+    :deep(.pick-count-header .cell) {
+        white-space: nowrap;
+        word-break: keep-all;
+    }
+
     :deep(.tall) {
         width: 90vw;
     }
