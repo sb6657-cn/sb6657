@@ -18,9 +18,6 @@
                     <el-step title="公布top20" :description="`${seasonYear + 1}.01.01`" simple="false"></el-step>
                 </el-steps>
             </span>
-            <el-button v-if="stage !== 4" class="loadBtn" type="primary" style="margin-left:27% ;"
-                @click="handleOpen">加载第{{ stage-1 }}阶段烂梗(无序)
-            </el-button>
             <el-button v-if="stage == 4" class="loadBtn" type="primary" style="margin-left:27% ;" @click="handleOpen">查看最终评选结果
             </el-button>
         </div>
@@ -73,6 +70,7 @@
                         </template>
                     </el-table-column>
                     <el-table-column prop="barrage" min-width="200" label="获奖烂梗" />
+                    <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
                 </el-table>
             </div>
 
@@ -91,6 +89,7 @@
                         </template>
                     </el-table-column>
                     <el-table-column prop="barrage" min-width="200" label="获奖烂梗" />
+                    <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
                 </el-table>
             </div>
         </div>
@@ -114,9 +113,8 @@
                     <el-button type="primary" label="" @click.stop="pick(scope.row)">提名</el-button>
                 </template>
             </el-table-column>
-            <!-- 根据不同数据源显示不同的次数列 -->
+            <el-table-column v-if="!isQuery" prop="pickCnt" label="提名次数" width="90" align="center" />
             <el-table-column v-if="isQuery && stage === 1" prop="cnt" label="复制次数" width="55" />
-            <el-table-column v-else-if="!isQuery && stage === 1" prop="pickCnt" label="提名次数" width="55" />
         </el-table>
         <div class="pagination-wrapper" v-if="isTableVisible && stage !== 4">
             <!-- 分页 -->
@@ -138,6 +136,7 @@
                     </template>
                 </el-table-column>
                 <el-table-column prop="barrage" min-width="100" label="" />
+                <el-table-column prop="pickCnt" label="提名次数" width="90" align="center" />
             </el-table>
             <div class="pagination-wrapper" v-if="isTableVisible">
                 <!-- 分页 -->
