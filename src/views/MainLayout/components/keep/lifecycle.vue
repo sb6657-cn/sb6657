@@ -105,7 +105,7 @@
             <div class="stage-timeline-container">
                 <div class="timeline-header-tip">
                     <span class="tip-badge">判定体系</span>
-                    <span class="tip-text">鼠标悬停阶段节点可查看算法判定依据，点击可锚点直达对应阶段：</span>
+                    <span class="tip-text">{{ isMobile ? '点击下方阶段 Tab 可切换阶段，点按或悬停节点查看判定依据：' : '鼠标悬停阶段节点可查看算法判定依据，点击可锚点直达对应阶段：' }}</span>
                 </div>
                 <div class="stage-timeline">
                     <div
@@ -150,92 +150,77 @@
                 </div>
             </div>
 
+            <!-- 移动端阶段 Tab：一次只展示一个阶段 -->
+            <div class="stage-tabs">
+                <button
+                    v-for="stage in timeline"
+                    :key="stage.key"
+                    type="button"
+                    class="stage-tab"
+                    :class="{ active: activeStage === stage.key }"
+                    :style="stageStyle(stage.key)"
+                    @click="activeStage = stage.key"
+                >
+                    <span class="tab-code">{{ stage.code }}</span>
+                    <span class="tab-name">{{ stage.name }}</span>
+                    <span class="tab-count">{{ stageCount(stage.key) }}</span>
+                </button>
+            </div>
+
             <!-- Stage Panels (infinite scroll per panel) -->
-            <div class="stage-grid">
+            <div class="stage-grid" @mouseover="handleHoverTipEnter" @mouseleave="scheduleHideHoverTip" @scroll.capture="hideHoverTip" @click="hideHoverTip">
                 <section
                     v-for="stage in timeline"
+                    v-show="!isMobile || activeStage === stage.key"
                     :key="stage.key"
                     :id="'panel-anchor-' + stage.key"
                     class="stage-panel"
                     :class="'panel-' + stage.key.toLowerCase()"
+                    :style="stageStyle(stage.key)"
                 >
-                    <div class="panel-header" :class="'hdr-' + stage.key">
+                    <div class="panel-header">
                         <div class="panel-title-left">
                             <span class="hdr-code-badge">{{ stage.code }}</span>
                             <span class="hdr-name">{{ stage.name }}</span>
-                            <span class="hdr-criterion-tag">{{ STAGE_CRITERIA[stage.key]?.badge }}</span>
+                            <el-tooltip v-if="!isMobile" :content="STAGE_CRITERIA[stage.key]?.rule" placement="top" :show-after="300" :popper-style="{ maxWidth: '320px', lineHeight: '1.5' }">
+                                <span class="hdr-criterion-tag">{{ STAGE_CRITERIA[stage.key]?.badge }}</span>
+                            </el-tooltip>
                         </div>
-                        <span class="hdr-count">{{ stageCount(stage.key) }}</span>
+                        <span class="hdr-count">{{ stageCount(stage.key) }} 条</span>
                     </div>
 
                     <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)">
                         <ul class="meme-list">
-                            <li
-                                v-for="m in panels[stage.key].items"
-                                :key="m.barrageId"
-                                class="meme-item"
-                                @click="openDna(m.barrageId)"
-                            >
-                                <el-popover placement="top" :width="300" trigger="hover">
-                                    <template #default>
-                                        <div class="meme-hover-card">
-                                            <div class="hover-head">
-                                                <span class="hover-id">#{{ m.barrageId }}</span>
-                                                <span class="hover-stage" :style="{ color: STAGE_CRITERIA[stage.key]?.color }">
-                                                    {{ stage.name }}
-                                                </span>
-                                            </div>
-                                            <div class="hover-text">{{ m.barrage }}</div>
-                                            <div v-if="m.tags" class="tag-list">
-                                                <div v-for="item in getDisplayTags(m.tags, allTags)" :key="item.label">
-                                                    <el-tag round effect="dark" class="tag-item" size="small">
-                                                        <div class="tag-icon-wrapper">
-                                                            <img v-if="item.iconUrl" :src="item.iconUrl" class="tag-icon" />
-                                                            <span class="tag-label">{{ item.label }}</span>
-                                                        </div>
-                                                    </el-tag>
-                                                </div>
-                                            </div>
-                                            <div class="hover-stats">
-                                                <span class="stat-pill">复读 {{ m.cnt }} 次</span>
-                                                <span class="stat-pill">获赞 {{ m.likes || 0 }}</span>
-                                                <span class="stat-pill">梗龄 {{ getAgeText(m.submitTime) }}</span>
-                                            </div>
-                                            <div v-if="m.submitTime" class="submit-time">投稿于 {{ fmtDate(m.submitTime) }}</div>
-                                            <div class="hover-footer-action">
-                                                <el-button type="primary" size="small" link @click.stop="openDna(m.barrageId)">
-                                                    开启演变穿梭追踪 →
-                                                </el-button>
-                                            </div>
-                                        </div>
-                                    </template>
-                                    <template #reference>
-                                        <div class="meme-content-wrap">
-                                            <span class="meme-text">{{ m.barrage }}</span>
-                                        </div>
-                                    </template>
-                                </el-popover>
-
-                                <div class="meme-meta">
-                                    <div class="meta-row">
-                                        <span class="meta-cnt" title="累计复读次数">复{{ m.cnt }}</span>
-                                        <span class="meta-age" :title="'梗龄：' + getAgeText(m.submitTime)">{{ getAgeText(m.submitTime) }}</span>
-                                    </div>
-                                    <el-tooltip content="点击查看母体/衍生演变世系与 DNA 图谱" placement="left" :show-after="300">
-                                        <span class="dna-badge" @click.stop="openDna(m.barrageId)">
-                                            演变
-                                        </span>
-                                    </el-tooltip>
+                            <li v-for="m in panels[stage.key].items" :key="m.barrageId" class="meme-item" @click="openDna(m.barrageId)">
+                                <div class="meme-content-wrap">
+                                    <span class="meme-text" :data-tip="m.barrage">{{ m.barrage }}</span>
                                 </div>
+                                <div class="meme-meta">
+                                    <span class="meta-main" :data-tip="'复读 ' + m.cnt + ' 次 · 梗龄 ' + getAgeText(m.submitTime)">
+                                        <span class="meta-copy">复读 {{ fmtCount(m.cnt) }}</span>
+                                        <span v-if="m.trend7d" class="meta-trend" :class="m.trend7d > 0 ? 'up' : 'down'">{{ m.trend7d > 0 ? '↑' + m.trend7d : '↓' + Math.abs(m.trend7d) }}</span>
+                                    </span>
+                                    <span class="meta-age">{{ getAgeText(m.submitTime) }}</span>
+                                </div>
+                                <el-tooltip v-if="!isMobile" content="点击查看母体/衍生演变世系与 DNA 图谱" placement="left" :show-after="300">
+                                    <span class="dna-chevron" aria-hidden="true" @click.stop="openDna(m.barrageId)">›</span>
+                                </el-tooltip>
+                                <span v-else class="dna-badge" @click.stop="openDna(m.barrageId)">演变</span>
                             </li>
                         </ul>
                         <div v-if="panels[stage.key].loading" class="panel-loading"><div class="mini-spinner"></div></div>
-                        <div v-else-if="panels[stage.key].isLast && panels[stage.key].items.length" class="panel-end">— 到底了 —</div>
-                        <div v-else-if="!panels[stage.key].items.length && !panels[stage.key].loading" class="panel-empty">暂无数据</div>
+                        <div v-else-if="panels[stage.key].isLast && panels[stage.key].items.length" class="panel-end">已加载全部 {{ panels[stage.key].items.length }} 条</div>
+                        <div v-else-if="!panels[stage.key].items.length" class="panel-empty">本阶段暂无数据</div>
                         <div :ref="(el) => setSentinelRef(stage.key, el)" class="sentinel"></div>
                     </div>
                 </section>
             </div>
+
+            <Teleport to="body">
+                <div v-if="hoverTip.visible" ref="hoverTipRef" class="meme-fulltip" :style="{ left: hoverTip.left, top: hoverTip.top, '--tip-accent': hoverTip.accent }" @mouseenter="clearHoverTipTimers" @mouseleave="scheduleHideHoverTip">
+                    {{ hoverTip.text }}
+                </div>
+            </Teleport>
         </template>
 
         <!-- DNA & Evolution Dialog: 核心演变流与拓扑穿梭弹窗 -->
@@ -564,12 +549,10 @@
 
 <script setup lang="ts">
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
+import { useIsMobile } from '@/composables/useIsMobile';
 import { useThemeStore } from '@/stores/themeStore';
 import { API } from '@/constants/backend';
 import { get, post } from '@/apis/httpInstance';
-import { useMemeTagsStore } from '@/stores/memeTags';
-import { getDisplayTags } from '@/utils/tags';
-import type { getMemeTags as memeTag } from '@/types/meme';
 import * as echarts from 'echarts';
 import { getMemeDnaGraphV6, getMemeDnaEvolutionV6, analyzeMemeDnaV6 } from '@/apis/memeDnaV6';
 import type {
@@ -581,13 +564,9 @@ import type {
 } from '@/types/memeDnaV6';
 import { ElMessage } from 'element-plus';
 
-const memeTagsStore = useMemeTagsStore();
-const allTags = ref<memeTag[]>([]);
-memeTagsStore.tagsLoaded.then(() => { allTags.value = memeTagsStore.memeTags; });
-
 interface StageStat { stage: string; cnt: number; }
 interface MemeRow { barrageId: number; barrage: string; cnt: number; likes?: number; submitTime?: string; tags?: string; trend7d?: number; }
-interface PageResult<T> { list: T[]; total: number; isLastPage: boolean; }
+interface PageResult<T> { list: T[]; total: number; lastPage?: boolean; isLastPage?: boolean; }
 interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; }
 
 const timeline = [
@@ -638,6 +617,102 @@ const dashLoading = ref(true);
 const stageStats = ref<StageStat[]>([]);
 const panels = reactive<Record<string, PanelState>>({});
 for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false };
+
+// 移动端阶段 Tab：一次只展示一个阶段，切回来不重新请求
+const isMobile = useIsMobile();
+const activeStage = ref(STAGE_KEYS[0]);
+
+// 阶段色取自 STAGE_CRITERIA，面板色条、色底与 Tab 共用
+function withAlpha(hex: string, alpha: number) {
+    const raw = hex.replace('#', '');
+    const full = raw.length === 3 ? raw.split('').map(c => c + c).join('') : raw;
+    const num = parseInt(full, 16);
+    return `rgba(${(num >> 16) & 255}, ${(num >> 8) & 255}, ${num & 255}, ${alpha})`;
+}
+
+function stageStyle(key: string) {
+    const color = STAGE_CRITERIA[key]?.color || '#909399';
+    return { '--stage-color': color, '--stage-soft': withAlpha(color, 0.08) };
+}
+
+// 梗文字/元信息的悬浮全文提示：全局单实例，用事件委托避免每行挂 tooltip
+const hoverTip = reactive({ visible: false, text: '', left: '0px', top: '0px', accent: '#409eff' });
+const hoverTipRef = ref<HTMLElement | null>(null);
+let hoverTipAnchor: HTMLElement | null = null;
+let hoverTipShowTimer: number | null = null;
+let hoverTipHideTimer: number | null = null;
+
+function clearHoverTipTimers() {
+    if (hoverTipShowTimer !== null) {
+        window.clearTimeout(hoverTipShowTimer);
+        hoverTipShowTimer = null;
+    }
+    if (hoverTipHideTimer !== null) {
+        window.clearTimeout(hoverTipHideTimer);
+        hoverTipHideTimer = null;
+    }
+}
+
+function hideHoverTip() {
+    clearHoverTipTimers();
+    hoverTip.visible = false;
+    hoverTipAnchor = null;
+}
+
+function scheduleHideHoverTip() {
+    if (hoverTipHideTimer !== null) window.clearTimeout(hoverTipHideTimer);
+    hoverTipHideTimer = window.setTimeout(hideHoverTip, 120);
+}
+
+function handleHoverTipEnter(e: MouseEvent) {
+    const target = (e.target as HTMLElement | null)?.closest('[data-tip]') as HTMLElement | null;
+    if (!target) {
+        scheduleHideHoverTip();
+        return;
+    }
+    clearHoverTipTimers();
+    if (target === hoverTipAnchor && hoverTip.visible) return;
+    // 只有被截断的梗文字才需要全文提示
+    if (target.classList.contains('meme-text') && target.scrollHeight <= target.clientHeight + 1) {
+        hideHoverTip();
+        return;
+    }
+    const text = target.getAttribute('data-tip') || '';
+    if (!text) {
+        hideHoverTip();
+        return;
+    }
+    hoverTipAnchor = target;
+    hoverTip.visible = false;
+    const point = { x: e.clientX, y: e.clientY };
+    hoverTipShowTimer = window.setTimeout(() => {
+        hoverTipShowTimer = null;
+        if (!target.isConnected) return;
+        hoverTip.text = text;
+        hoverTip.visible = true;
+        nextTick(() => positionHoverTip(target, point));
+    }, 180);
+}
+
+function positionHoverTip(anchor: HTMLElement, point: { x: number; y: number }) {
+    const tip = hoverTipRef.value;
+    if (!tip) return;
+    const gapX = 14;
+    const gapY = 16;
+    const margin = 12;
+    const panel = anchor.closest('.stage-panel') as HTMLElement | null;
+    hoverTip.accent = (panel && getComputedStyle(panel).getPropertyValue('--stage-color').trim()) || '#409eff';
+    // 默认在指针右侧；右边放不下就翻到指针左侧
+    let left = point.x + gapX;
+    if (left + tip.offsetWidth > window.innerWidth - margin) left = point.x - tip.offsetWidth - gapX;
+    if (left < margin) left = margin;
+    let top = point.y + gapY;
+    if (top + tip.offsetHeight > window.innerHeight - margin) {
+        top = Math.max(margin, point.y - tip.offsetHeight - gapY);
+    }
+    hoverTip.left = `${left}px`;
+    hoverTip.top = `${top}px`;
+}
 
 // 控制台快捷搜索与操作
 const quickSearchKey = ref('');
@@ -827,10 +902,17 @@ function getAgeDays(dateStr?: string): number {
     return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
 }
 
+function fmtCount(n: number): string {
+    if (!Number.isFinite(n)) return '0';
+    if (n < 10000) return String(n);
+    const v = n / 10000;
+    return `${v >= 100 ? Math.round(v) : v.toFixed(1).replace(/\.0$/, '')}万`;
+}
+
 function getAgeText(dateStr?: string): string {
     if (!dateStr) return '未知';
     const days = getAgeDays(dateStr);
-    if (days === 0) return '今日入库';
+    if (days === 0) return '今天';
     if (days < 30) return `${days}天前`;
     if (days < 365) return `${Math.floor(days / 30)}个月前`;
     return `${Math.floor(days / 365)}年前`;
@@ -870,10 +952,11 @@ const SLOT_CN: Record<string, string> = {
 
 // 滚动定位到阶段
 function scrollToStage(stageKey: string) {
-    const el = document.getElementById('panel-anchor-' + stageKey);
-    if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    activeStage.value = stageKey;
+    nextTick(() => {
+        const el = document.getElementById('panel-anchor-' + stageKey);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 }
 
 // 快速检索与控制台功能
@@ -995,16 +1078,33 @@ async function loadDashboard() {
     if (!res._failure && res.flatData) stageStats.value = res.flatData.stages || [];
 }
 
+// 加载失败只提示一次，用户继续触底仍可重试
+let stageErrorTipShown = false;
+
 async function loadStage(key: string) {
     const p = panels[key];
     if (p.loading || p.isLast) return;
     p.loading = true;
-    const res = await get<PageResult<MemeRow>>(`${API.LIFECYCLE_STAGE}/${key}?pageNum=${p.pageNum + 1}&pageSize=20`);
-    p.loading = false;
-    if (!res._failure && res.flatData) {
-        p.items.push(...(res.flatData.list || []));
+    try {
+        const res = await get<PageResult<MemeRow>>(`${API.LIFECYCLE_STAGE}/${key}?pageNum=${p.pageNum + 1}&pageSize=20`);
+        if (res._failure || !res.flatData) throw new Error('stage request failed');
+        const seen = new Set(p.items.map(i => i.barrageId));
+        const fresh: MemeRow[] = [];
+        for (const row of res.flatData.list || []) {
+            if (seen.has(row.barrageId)) continue;
+            seen.add(row.barrageId);
+            fresh.push(row);
+        }
+        p.items.push(...fresh);
         p.pageNum++;
-        p.isLast = res.flatData.isLastPage;
+        p.isLast = !!(res.flatData.lastPage ?? res.flatData.isLastPage);
+    } catch {
+        if (!stageErrorTipShown) {
+            stageErrorTipShown = true;
+            ElMessage.error('阶段数据加载失败，请检查网络后重新下滑重试');
+        }
+    } finally {
+        p.loading = false;
     }
 }
 
@@ -1533,6 +1633,7 @@ watch(
 
 onUnmounted(() => {
     observers.forEach(o => o.disconnect());
+    clearHoverTipTimers();
     if (evolutionChart) {
         evolutionChart.dispose();
         evolutionChart = null;
@@ -1777,19 +1878,26 @@ onUnmounted(() => {
     border-radius: 14px;
     padding: 14px;
     border: 2px solid var(--el-border-color-lighter, #f0f0f0);
+    border-left: 3px solid var(--stage-color, var(--el-border-color-lighter, #f0f0f0));
+    scroll-margin-top: 72px;
     transition: border-color 0.3s, box-shadow 0.3s;
 }
 .stage-panel:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
-.panel-birth { border-color: rgba(54, 207, 201, 0.4); }
-.panel-boom { border-color: rgba(255, 107, 53, 0.4); }
-.panel-stale { border-color: rgba(230, 162, 60, 0.4); }
-.panel-dead { border-color: rgba(144, 147, 153, 0.4); }
+.panel-birth { border-color: rgba(54, 207, 201, 0.4); border-left-color: var(--stage-color); }
+.panel-boom { border-color: rgba(255, 107, 53, 0.4); border-left-color: var(--stage-color); }
+.panel-stale { border-color: rgba(230, 162, 60, 0.4); border-left-color: var(--stage-color); }
+.panel-dead { border-color: rgba(144, 147, 153, 0.4); border-left-color: var(--stage-color); }
 
 .panel-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin: 0 0 10px;
+    gap: 8px;
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--stage-soft);
+    color: var(--stage-color);
     font-size: 15px;
     font-weight: 700;
 }
@@ -1798,87 +1906,180 @@ onUnmounted(() => {
     align-items: center;
     gap: 6px;
     flex-wrap: wrap;
+    min-width: 0;
 }
-.hdr-icon { font-size: 18px; }
+.hdr-code-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--card-bg);
+    border: 1px solid currentColor;
+    opacity: 0.85;
+}
 .hdr-name { font-weight: 800; }
 .hdr-criterion-tag {
     font-size: 10px;
     padding: 1px 6px;
     border-radius: 4px;
-    background: var(--el-fill-color-light, #f0f0f0);
+    background: var(--card-bg);
     color: var(--body-color);
-    opacity: 0.75;
+    opacity: 0.72;
 }
 .hdr-count {
     font-size: 12px;
     font-weight: 700;
-    background: var(--el-fill-color-light, #f0f0f0);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    background: var(--card-bg);
     border-radius: 10px;
     padding: 1px 8px;
     color: var(--body-color);
+    flex-shrink: 0;
 }
-.hdr-BIRTH { color: #36cfc9; }
-.hdr-BOOM { color: #ff6b35; }
-.hdr-STALE { color: #e6a23c; }
-.hdr-DEAD { color: #909399; }
 
 .panel-scroll {
-    max-height: 480px;
+    max-height: min(480px, calc(100vh - 240px));
     overflow-y: auto;
     padding-right: 4px;
 }
+
+/* 移动端阶段 Tab */
+.stage-tabs { display: none; }
+
 @media (max-width: 768px) {
-    .panel-scroll { max-height: 380px; }
+    .stage-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .stage-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--el-border-color-lighter, #f0f0f0);
+        background: var(--card-bg);
+        color: var(--body-color);
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+    .stage-tab.active {
+        color: var(--stage-color);
+        border-color: var(--stage-color);
+        background: var(--stage-soft);
+    }
+    .tab-code { font-size: 10px; letter-spacing: 0.5px; opacity: 0.85; }
+    .tab-count { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0.7; }
+    .stage-grid { grid-template-columns: 1fr; }
+    .stage-panel { scroll-margin-top: 0; }
+    .panel-scroll { max-height: min(60vh, 480px); }
 }
+
 .meme-list { list-style: none; margin: 0; padding: 0; }
 .meme-item {
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
-    padding: 8px 6px;
-    border-bottom: 1px dashed var(--el-border-color-lighter, #f0f0f0);
+    padding: 6px;
+    border-bottom: 1px solid var(--el-border-color-lighter, #f0f0f0);
     font-size: 13px;
     cursor: pointer;
-    transition: background 0.18s, transform 0.18s;
+    transition: background 0.18s;
     border-radius: 6px;
 }
 .meme-item:hover {
     background: var(--el-fill-color-light, #fafafa);
-    transform: translateX(2px);
 }
 .meme-content-wrap {
     flex: 1;
     min-width: 0;
 }
 .meme-text {
-    display: block;
+    display: -webkit-box;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-height: 1.45;
+    word-break: break-word;
     color: var(--body-color);
 }
 .meme-meta {
     display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-}
-.meta-row {
-    display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 2px;
+    flex-shrink: 0;
+    padding-top: 1px;
+    font-variant-numeric: tabular-nums;
 }
-.meta-cnt {
-    font-size: 11px;
-    font-weight: 700;
-    color: #409eff;
+.meta-main {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--body-color);
+    opacity: 0.82;
 }
-.meta-age {
+.meta-trend {
     font-size: 10px;
+    font-weight: 700;
+}
+.meta-trend.up { color: #f56c6c; }
+.meta-trend.down { color: #67c23a; }
+.meta-age {
+    font-size: 11px;
+    white-space: nowrap;
     color: var(--body-color);
     opacity: 0.6;
+}
+.dna-chevron {
+    flex-shrink: 0;
+    width: 14px;
+    padding-top: 1px;
+    font-size: 18px;
+    line-height: 1;
+    text-align: center;
+    color: var(--stage-color, #909399);
+    opacity: 0;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.meme-item:hover .dna-chevron,
+.meme-item:focus-within .dna-chevron { opacity: 1; }
+@media (hover: none) {
+    .dna-chevron { opacity: 1; }
+}
+.meme-fulltip {
+    position: fixed;
+    z-index: 3000;
+    max-width: min(520px, calc(100vw - 24px));
+    max-height: 56vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--el-border-color-light, #e4e7ed);
+    border-color: color-mix(in srgb, var(--tip-accent, #409eff) 45%, var(--el-border-color-light, #e4e7ed));
+    background-color: var(--card-bg);
+    background-image: linear-gradient(180deg, color-mix(in srgb, var(--tip-accent, #409eff) 8%, transparent), transparent 55%);
+    color: var(--body-color);
+    font-size: 14px;
+    line-height: 1.65;
+    letter-spacing: 0.2px;
+    white-space: pre-wrap;
+    word-break: break-word;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22), 0 0 14px color-mix(in srgb, var(--tip-accent, #409eff) 20%, transparent);
+    pointer-events: auto;
 }
 .dna-badge {
     background: linear-gradient(135deg, rgba(114, 46, 209, 0.15), rgba(64, 158, 255, 0.15));
@@ -1896,41 +2097,6 @@ onUnmounted(() => {
         box-shadow: 0 0 10px rgba(114, 46, 209, 0.5);
     }
 }
-
-/* 梗悬停浮层 */
-.meme-hover-card {
-    font-size: 12px;
-    line-height: 1.5;
-}
-.hover-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-}
-.hover-id { font-weight: 700; color: #409eff; }
-.hover-stage { font-weight: 700; }
-.hover-text {
-    font-size: 13px;
-    font-weight: 600;
-    margin-bottom: 6px;
-    word-break: break-all;
-}
-.hover-stats {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 6px;
-    flex-wrap: wrap;
-}
-.stat-pill {
-    background: var(--el-fill-color-light, #f0f0f0);
-    padding: 1px 6px;
-    border-radius: 4px;
-    font-size: 10px;
-    color: var(--body-color);
-}
-.submit-time { font-size: 11px; color: var(--body-color); opacity: 0.65; margin-bottom: 4px; }
-.hover-footer-action { text-align: right; margin-top: 6px; }
 
 /* DNA Search Dialog Inner */
 .search-dialog-inner {
@@ -2516,22 +2682,4 @@ onUnmounted(() => {
 .panel-end { text-align: center; color: var(--body-color); opacity: 0.6; font-size: 12px; padding: 10px; }
 .panel-empty { text-align: center; color: var(--body-color); opacity: 0.6; padding: 20px; }
 .sentinel { height: 1px; }
-
-/* Tag List in Popovers */
-.tag-list {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 6px;
-    .tag-item {
-        font-size: 11px;
-        .tag-icon-wrapper {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            .tag-icon { width: 14px; height: 14px; object-fit: cover; }
-        }
-    }
-}
 </style>

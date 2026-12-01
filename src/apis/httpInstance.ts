@@ -32,7 +32,7 @@ const httpInstance = axios.create({
     // baseURL: "http://127.0.0.1:9999",
     timeout: 60000, // 默认超时时间
 }) as BackendHttpInstance;
-export const sbVersion = 'V3.16.9.20261201';
+export const sbVersion = 'V3.16.10.20261202';
 
 interface req<T> {
     url: string;
