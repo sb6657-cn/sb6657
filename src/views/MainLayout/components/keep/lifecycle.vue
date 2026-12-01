@@ -168,7 +168,7 @@
             </div>
 
             <!-- Stage Panels (infinite scroll per panel) -->
-            <div class="stage-grid" @mouseover="handleHoverTipEnter" @mouseleave="scheduleHideHoverTip" @scroll.capture="hideHoverTip" @click="hideHoverTip">
+            <div class="stage-grid" @mouseover="handleHoverTipEnter" @mouseleave="scheduleHideHoverTip">
                 <section
                     v-for="stage in timeline"
                     v-show="!isMobile || activeStage === stage.key"
@@ -189,7 +189,7 @@
                         <span class="hdr-count">{{ stageCount(stage.key) }} 条</span>
                     </div>
 
-                    <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)">
+                    <div class="panel-scroll" :ref="(el) => setScrollRef(stage.key, el)" @scroll="handlePanelScroll(stage.key, $event)">
                         <ul class="meme-list">
                             <li v-for="m in panels[stage.key].items" :key="m.barrageId" class="meme-item" @click="openDna(m.barrageId)">
                                 <div class="meme-content-wrap">
@@ -202,9 +202,7 @@
                                     </span>
                                     <span class="meta-age">{{ getAgeText(m.submitTime) }}</span>
                                 </div>
-                                <el-tooltip v-if="!isMobile" content="点击查看母体/衍生演变世系与 DNA 图谱" placement="left" :show-after="300">
-                                    <span class="dna-chevron" aria-hidden="true" @click.stop="openDna(m.barrageId)">›</span>
-                                </el-tooltip>
+                                <span v-if="!isMobile" class="dna-chevron" aria-hidden="true" data-tip="点击查看母体/衍生演变世系与 DNA 图谱" @click.stop="openDna(m.barrageId)">›</span>
                                 <span v-else class="dna-badge" @click.stop="openDna(m.barrageId)">演变</span>
                             </li>
                         </ul>
@@ -567,7 +565,7 @@ import { ElMessage } from 'element-plus';
 interface StageStat { stage: string; cnt: number; }
 interface MemeRow { barrageId: number; barrage: string; cnt: number; likes?: number; submitTime?: string; tags?: string; trend7d?: number; }
 interface PageResult<T> { list: T[]; total: number; lastPage?: boolean; isLastPage?: boolean; }
-interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; }
+interface PanelState { items: MemeRow[]; pageNum: number; isLast: boolean; loading: boolean; error: boolean; retryAt: number; }
 
 const timeline = [
     { key: 'BIRTH', name: '新生儿', code: 'NEW' },
@@ -616,7 +614,7 @@ const STAGE_CRITERIA: Record<string, { label: string; badge: string; rule: strin
 const dashLoading = ref(true);
 const stageStats = ref<StageStat[]>([]);
 const panels = reactive<Record<string, PanelState>>({});
-for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false };
+for (const k of STAGE_KEYS) panels[k] = { items: [], pageNum: 0, isLast: false, loading: false, error: false, retryAt: 0 };
 
 // 移动端阶段 Tab：一次只展示一个阶段，切回来不重新请求
 const isMobile = useIsMobile();
@@ -641,6 +639,7 @@ const hoverTipRef = ref<HTMLElement | null>(null);
 let hoverTipAnchor: HTMLElement | null = null;
 let hoverTipShowTimer: number | null = null;
 let hoverTipHideTimer: number | null = null;
+let lastPointerType: string = 'mouse';
 
 function clearHoverTipTimers() {
     if (hoverTipShowTimer !== null) {
@@ -665,6 +664,8 @@ function scheduleHideHoverTip() {
 }
 
 function handleHoverTipEnter(e: MouseEvent) {
+    // 触屏长按会模拟 mouseover，直接忽略，避免浮层残留
+    if (lastPointerType !== 'mouse' || !window.matchMedia('(hover: hover)').matches) return;
     const target = (e.target as HTMLElement | null)?.closest('[data-tip]') as HTMLElement | null;
     if (!target) {
         scheduleHideHoverTip();
@@ -713,6 +714,33 @@ function positionHoverTip(anchor: HTMLElement, point: { x: number; y: number }) 
     hoverTip.left = `${left}px`;
     hoverTip.top = `${top}px`;
 }
+
+function handleViewportScroll(e: Event) {
+    const tip = hoverTipRef.value;
+    if (tip && e.target instanceof Node && tip.contains(e.target)) return;
+    hideHoverTip();
+}
+
+function handleGlobalPointerDown(e: PointerEvent) {
+    lastPointerType = e.pointerType || 'mouse';
+    const tip = hoverTipRef.value;
+    if (tip && e.target instanceof Node && tip.contains(e.target)) return;
+    hideHoverTip();
+}
+
+onMounted(() => {
+    window.addEventListener('scroll', handleViewportScroll, true);
+    window.addEventListener('resize', hideHoverTip);
+    window.addEventListener('pointerdown', handleGlobalPointerDown, true);
+    window.addEventListener('online', retryFailedStages);
+});
+
+onUnmounted(() => {
+    window.removeEventListener('scroll', handleViewportScroll, true);
+    window.removeEventListener('resize', hideHoverTip);
+    window.removeEventListener('pointerdown', handleGlobalPointerDown, true);
+    window.removeEventListener('online', retryFailedStages);
+});
 
 // 控制台快捷搜索与操作
 const quickSearchKey = ref('');
@@ -1097,8 +1125,10 @@ async function loadStage(key: string) {
         }
         p.items.push(...fresh);
         p.pageNum++;
-        p.isLast = !!(res.flatData.lastPage ?? res.flatData.isLastPage);
+        p.error = false;
+        p.isLast = !!((res.flatData.lastPage ?? res.flatData.isLastPage) || fresh.length === 0);
     } catch {
+        p.error = true;
         if (!stageErrorTipShown) {
             stageErrorTipShown = true;
             ElMessage.error('阶段数据加载失败，请检查网络后重新下滑重试');
@@ -1107,6 +1137,28 @@ async function loadStage(key: string) {
         p.loading = false;
     }
 }
+
+// 失败后继续下滑或网络恢复时重试
+function handlePanelScroll(key: string, e: Event) {
+    const p = panels[key];
+    if (!p.error || p.loading || p.isLast) return;
+    const el = e.currentTarget as HTMLElement | null;
+    if (!el || el.scrollTop + el.clientHeight < el.scrollHeight - 80) return;
+    const now = Date.now();
+    if (now - p.retryAt < 1000) return;
+    p.retryAt = now;
+    void loadStage(key);
+}
+
+function retryFailedStages() {
+    for (const key of STAGE_KEYS) {
+        if (panels[key].error) void loadStage(key);
+    }
+}
+
+watch(activeStage, (key) => {
+    if (panels[key]?.error) void loadStage(key);
+});
 
 // 打开 DNA 与演变弹窗
 function openDna(barrageId: number) {
@@ -1879,7 +1931,7 @@ onUnmounted(() => {
     padding: 14px;
     border: 2px solid var(--el-border-color-lighter, #f0f0f0);
     border-left: 3px solid var(--stage-color, var(--el-border-color-lighter, #f0f0f0));
-    scroll-margin-top: 72px;
+    scroll-margin-top: calc(var(--layout-header-height, 55px) + 16px);
     transition: border-color 0.3s, box-shadow 0.3s;
 }
 .stage-panel:hover { box-shadow: 0 6px 20px rgba(0,0,0,0.06); }
@@ -2061,7 +2113,7 @@ onUnmounted(() => {
 }
 .meme-fulltip {
     position: fixed;
-    z-index: 3000;
+    z-index: 1900;
     max-width: min(520px, calc(100vw - 24px));
     max-height: 56vh;
     overflow-y: auto;
