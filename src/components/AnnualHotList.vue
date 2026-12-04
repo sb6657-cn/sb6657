@@ -50,10 +50,13 @@
                     </el-button>
                 </template>
             </el-input>
-            <!-- 阶段1显示看看提名榜按钮 -->
-            <span v-if="stage === 1" @click="isTableVisible = true">
-                <el-button class="loadBtn" type="primary" label="" @click="load">看看提名榜</el-button></span>
+            <el-button v-if="stage === 1" class="loadBtn" type="primary" :aria-expanded="isNominationListOpen" @click="toggleNominationList">
+                {{ isNominationListOpen ? '收起提名榜' : '看看提名榜' }}
+            </el-button>
         </div>
+        <p v-if="isNominationListOpen && stage !== 4 && !isFinish" class="vote-count-hint">
+            用完本轮 {{ maxPickCnt }} 次{{ stage === 1 ? '提名' : '投票' }}机会后，即可查看每条烂梗的提名次数
+        </p>
         <!-- 第四阶段显示最终结果 -->
         <div v-if="stage === 4 && isTableVisible" class="stage4-content">
             <!-- 奖项列表 -->
@@ -221,6 +224,7 @@ import { computed, onMounted, reactive, ref } from "vue";
 
 const isTableVisible = ref(false);
 const isQuery = ref(false);
+const isNominationListOpen = computed(() => isTableVisible.value && !isQuery.value);
 const isHot = ref(true);
 const pickRule = ref(false);
 const pickSum = ref(0);
@@ -576,6 +580,7 @@ const handleSearchMeme = (eventOrPageNum: KeyboardEvent | number = 1) => {
     formData.append('pageSize', data.pageSize.toString());
 
     httpInstance.post<AnnualListData>('/machine/hotTop20/Query', formData).then(res => {
+        if (!isQuery.value) return;
         data.total = res.data?.total || 0
         data.tableData = res.data?.list || []
         data.currentPage = pageNum
@@ -620,6 +625,7 @@ const load = (pageNum: number | MouseEvent = 1) => {
                 pageSize: data.pageSize,
             }
         }).then(res => {
+            if (isQuery.value) return;
             data.total = res.data?.total || 0;
             data.tableData = res.data?.list || [];
             data.currentPage = page;
@@ -676,6 +682,13 @@ const handleHotPageChange = (page: number) => {
     data.top20Page = page;
     loadTop20(page);
 }
+
+const toggleNominationList = () => {
+    isTableVisible.value = !isNominationListOpen.value;
+    if (isTableVisible.value) {
+        load(1);
+    }
+};
 
 const handleOpen = () => {
     // 阶段2和3需要加载top20数据到主表格
@@ -832,6 +845,12 @@ const handlePageChange = (page: number) => {
     cursor: pointer;
     max-width: 780px;
     font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.vote-count-hint {
+    margin: 8px 0;
+    font-size: x-small;
+    color: gray;
 }
 
 .stage4-content {
