@@ -32,6 +32,9 @@
 
                     <div class="announcement-footer">
                         <el-text v-if="announcements.length > 1" type="info" size="small">{{ currentIndex + 1 }} / {{ announcements.length }}</el-text>
+                        <el-button class="announcement-today-btn" @click="onCloseForToday">
+                            本日关闭
+                        </el-button>
                         <el-button class="announcement-close-btn" type="danger" :icon="X" @click="onClose">
                             关闭
                         </el-button>
@@ -51,6 +54,14 @@ const visible = ref(false);
 const announcements = ref<Announcement[]>([]);
 const currentIndex = ref(0);
 const currentAnnouncement = computed(() => announcements.value[currentIndex.value] || null);
+const ANNOUNCEMENT_DAILY_DISMISS_KEY = 'announcement-dialog-dismissed-date';
+
+function getTodayKey() {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+}
 
 function handleCarouselChange(index: number) {
     currentIndex.value = index;
@@ -60,13 +71,18 @@ function onClose() {
     visible.value = false;
 }
 
+function onCloseForToday() {
+    localStorage.setItem(ANNOUNCEMENT_DAILY_DISMISS_KEY, getTodayKey());
+    onClose();
+}
+
 async function fetchAnnouncements() {
     try {
         const res = await announcementAPI.getActiveAnnouncements();
         if (res.code === 200 && res.data && res.data.length > 0) {
             announcements.value = res.data;
             currentIndex.value = 0;
-            visible.value = true;
+            visible.value = localStorage.getItem(ANNOUNCEMENT_DAILY_DISMISS_KEY) !== getTodayKey();
         }
     } catch (e) {
         console.warn('获取公告失败', e);

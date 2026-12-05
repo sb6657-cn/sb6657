@@ -44,7 +44,6 @@ const router = createRouter({
                 { path: 'lifecycle', name: 'lifecycle', component: () => import('@/views/MainLayout/components/keep/lifecycle.vue') },
                 { path: 'checkin', name: 'checkin', component: () => import('@/views/MainLayout/components/keep/checkin.vue') },
                 { path: 'lieDetector', name: 'lieDetector', component: () => import('@/views/MainLayout/components/play/lie-detector.vue') },
-                //{ path: 'cs2rogue', name: 'Cs2Rogue', component: () => import('@/views/MainLayout/components/play/rogue-game/index.vue') },
             ],
         },
         {

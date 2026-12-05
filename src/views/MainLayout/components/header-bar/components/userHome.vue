@@ -30,6 +30,7 @@
                 <router-link to="/userInfo">
                     <el-dropdown-item>个人中心</el-dropdown-item>
                 </router-link>
+                <el-dropdown-item v-if="isRelogin.show" divided @click="douyuBindingView = true">绑定斗鱼账号</el-dropdown-item>
                 <el-dropdown-item command="login">
                     <span @click="ysCommunityNorms = true">隐私政策</span>
                 </el-dropdown-item>
@@ -47,13 +48,16 @@
     </el-dialog>
     <el-dialog :align-center="true" v-model="registerView" :draggable="true" :width="dialogWidth" :modal="false"
         :append-to-body="true">
-        <register v-show="registerView"></register>
+        <register v-if="registerView"></register>
     </el-dialog>
 
     <el-dialog v-model="ysCommunityNorms" title="社区规范与隐私政策"
         style="position: fixed;top: 0; left: 0; right: 0; bottom: 0; margin: auto;" :width="dialogWidth" :modal="false"
         :append-to-body="true">
         <div v-html="CommunityNorms"></div>
+    </el-dialog>
+    <el-dialog v-model="douyuBindingView" title="绑定斗鱼账号" :width="dialogWidth" :append-to-body="true">
+        <douyu-binding v-if="douyuBindingView" mode="account" />
     </el-dialog>
 </template>
 
@@ -65,6 +69,7 @@ import { removeToken } from '@/utils/cookieUtils';
 import login from './login.vue';
 import { CommunityNorms } from '@/common/CommunityNorms';
 import register from './register.vue';
+import DouyuBinding from './douyu-binding.vue';
 import { useIsMobile } from '@/composables/useIsMobile';
 import { isRelogin } from '@/apis/httpInstance';
 import { useAuthStore } from '@/stores/useAuthStore';
@@ -77,6 +82,7 @@ const isMobile = useIsMobile();
 const loginView = ref(false);
 const registerView = ref(false);
 const ysCommunityNorms = ref(false);
+const douyuBindingView = ref(false);
 
 const dialogWidth = computed(() => (isMobile.value ? '95%' : '400px'));
 
