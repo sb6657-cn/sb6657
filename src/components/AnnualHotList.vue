@@ -12,13 +12,13 @@
                 </p>
 
                 <el-steps :active=stage-1 finish-status="success">
-                    <el-step title="提名top200" description="12.01 - 12.11" />
-                    <el-step title="提名top100" description="12.12 - 12.21" />
-                    <el-step title="评选top20" description="12.22 - 12.31" />
-                    <el-step title="公布top20" :description="`${seasonYear + 1}.01.01`" simple="false"></el-step>
+                    <el-step title="提名top200" description="12.01 00:00 - 12.17 08:00" />
+                    <el-step title="复选top200" description="12.17 08:00 - 12.24 08:00" />
+                    <el-step title="终选top50" description="12.24 08:00 - 01.01 00:00" />
+                    <el-step title="公布top20" :description="`${seasonYear + 1}.01.01 00:00`" simple="false"></el-step>
                 </el-steps>
             </span>
-            <el-button v-if="stage == 4" class="loadBtn" type="primary" style="margin-left:27% ;" @click="handleOpen">查看最终评选结果
+            <el-button v-if="stage == 4" class="loadBtn" type="primary" style="margin-left:27% ;" @click="handleOpen">{{ isTableVisible ? '收起最终评选结果' : '查看最终评选结果' }}
             </el-button>
         </div>
         <!-- <el-table v-if="isTableVisible" v-loading="loading" @row-click="handleRowClick" stripe
@@ -159,10 +159,10 @@
                 </h3>
                 <h2>评选阶段</h2>
                 <ol>
-                    <li><strong>提名阶段（12月1日 - 12月11日）</strong>：用户可以从本年度发布的烂梗中提名自己喜欢的烂梗，每人有10次提名机会。</li>
-                    <li><strong>复选阶段（12月12日 - 12月21日）</strong>：从提名的烂梗中筛选出前200名，用户继续进行投票，每人仍有10次投票机会。</li>
-                    <li><strong>终选阶段（12月22日 - 12月31日）</strong>：从复选阶段的200名烂梗中选出前50名，用户每人有6次投票机会，并需为所投烂梗选择奖项。</li>
-                    <li><strong>公布阶段（次年1月1日）</strong>：公布最终TOP20烂梗名单及各奖项获奖情况。</li>
+                    <li><strong>提名阶段（12月1日 00:00 - 12月17日 08:00）</strong>：用户可以从本年度发布的烂梗中提名自己喜欢的烂梗，每人有10次提名机会。</li>
+                    <li><strong>复选阶段（12月17日 08:00 - 12月24日 08:00）</strong>：从提名的烂梗中筛选出前200名，用户继续进行投票，每人仍有10次投票机会。</li>
+                    <li><strong>终选阶段（12月24日 08:00 - 次年1月1日 00:00）</strong>：从复选阶段的200名烂梗中选出前50名，用户每人有6次投票机会，并需为所投烂梗选择奖项。</li>
+                    <li><strong>公布阶段（次年1月1日 00:00起）</strong>：投票结束后自动公布最终TOP20烂梗名单及各奖项获奖情况。</li>
                 </ol>
                 <h2>投票与评分</h2>
                 <ul>
@@ -220,7 +220,7 @@
 import httpInstance from "@/apis/httpInstance";
 import { Search } from '@lucide/vue';
 import { ElMessage, ElMessageBox, ElNotification } from 'element-plus';
-import { computed, onMounted, reactive, ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from "vue";
 
 const isTableVisible = ref(false);
 const isQuery = ref(false);
@@ -228,20 +228,37 @@ const isNominationListOpen = computed(() => isTableVisible.value && !isQuery.val
 const isHot = ref(true);
 const pickRule = ref(false);
 const pickSum = ref(0);
-const now = new Date();
-const seasonYear = now.getMonth() + 1 === 1 ? now.getFullYear() - 1 : now.getFullYear();
-const awardKey = (n: number) => `${seasonYear}-${n}`;
-
-const stage =  (() => {
-    const month = now.getMonth() + 1;
-    const day = now.getDate();
-    if (month < 12 && month > 1) return 1;
-    if (month === 12 && day <= 11) return 1;
-    if (month === 12 && day <= 21) return 2;
-    if (month === 12) return 3;
-    if (month === 1) return 4;
+const getBeijingNow = () => {
+    const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Shanghai',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(item => item.type === type)?.value);
+    return new Date(Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')));
+};
+const now = ref(getBeijingNow());
+let clockTimer: number | undefined;
+const seasonYear = computed(() => now.value.getUTCMonth() === 0 && now.value.getUTCDate() <= 15 ? now.value.getUTCFullYear() - 1 : now.value.getUTCFullYear());
+const awardKey = (n: number) => `${seasonYear.value}-${n}`;
+const stage = computed(() => {
+    const year = seasonYear.value;
+    const timestamp = now.value.getTime();
+    const twoStart = Date.UTC(year, 11, 17, 8);
+    const threeStart = Date.UTC(year, 11, 24, 8);
+    const finalStart = Date.UTC(year + 1, 0, 1);
+    const finalEnd = Date.UTC(year + 1, 0, 16);
+    if (timestamp < twoStart) return 1;
+    if (timestamp < threeStart) return 2;
+    if (timestamp < finalStart) return 3;
+    if (timestamp < finalEnd) return 4;
     return 1;
-})();
+});
 const open1 = ref(false)
 const top20 = ref(false)
 const tall = ref(false)
@@ -251,24 +268,24 @@ const ref2 = ref<any>()
 const searchKey = ref('')
 const awards = ref()
 // 根据阶段获取localStorage key和初始票数
-const getPickCntKey = () => {
-    if (stage === 1) return `${seasonYear}-pickCnt-stage1`;
-    if (stage === 2) return `${seasonYear}-pickCnt-stage2`;
-    if (stage === 3) return `${seasonYear}-pickCnt-stage3`;
-    return `${seasonYear}-pickCnt-final`;
+const getPickCntKey = (currentStage = stage.value) => {
+    if (currentStage === 1) return `${seasonYear.value}-pickCnt-stage1`;
+    if (currentStage === 2) return `${seasonYear.value}-pickCnt-stage2`;
+    if (currentStage === 3) return `${seasonYear.value}-pickCnt-stage3`;
+    return `${seasonYear.value}-pickCnt-final`;
 }
-const getMaxPickCnt = () => {
-    if (stage === 1 || stage === 2) return 10;
-    if (stage === 3) return 6;
+const getMaxPickCnt = (currentStage = stage.value) => {
+    if (currentStage === 1 || currentStage === 2) return 10;
+    if (currentStage === 3) return 6;
     return 6;
 }
-const pickCntKey = getPickCntKey();
-const maxPickCnt = getMaxPickCnt();
-const pickCnt = ref(Number(localStorage.getItem(pickCntKey) ?? maxPickCnt));
+const maxPickCnt = computed(() => getMaxPickCnt());
+const pickCntKey = computed(() => getPickCntKey());
+const pickCnt = ref(Number(localStorage.getItem(pickCntKey.value) ?? maxPickCnt.value));
 const isFinish = ref(false);
 const Preloader = () => {
     // 阶段3才需要初始化奖项
-    if (stage === 3) {
+    if (stage.value === 3) {
         if (!localStorage.getItem(awardKey(1))) {
             localStorage.setItem(awardKey(1), '0');
         }
@@ -289,10 +306,10 @@ const Preloader = () => {
         }
     }
 
-    const storedPickCnt = localStorage.getItem(pickCntKey);
+    const storedPickCnt = localStorage.getItem(pickCntKey.value);
     if (storedPickCnt === null) {
-        localStorage.setItem(pickCntKey, maxPickCnt.toString());
-        pickCnt.value = maxPickCnt;
+        localStorage.setItem(pickCntKey.value, maxPickCnt.value.toString());
+        pickCnt.value = maxPickCnt.value;
     } else {
         pickCnt.value = Number(storedPickCnt);
     }
@@ -306,21 +323,21 @@ function openPickDialog() {
 
 // 阶段3才需要奖项状态
 // 年度最具发展力奖
-const annualMostPromisingDevelopmentPotential = ref(stage === 3 ? localStorage.getItem(awardKey(1)) === '1' : false);
+const annualMostPromisingDevelopmentPotential = ref(stage.value === 3 ? localStorage.getItem(awardKey(1)) === '1' : false);
 // 年度最具串子奖
-const theMostOutstandingStringOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(2)) === '1' : false);
+const theMostOutstandingStringOfYear = ref(stage.value === 3 ? localStorage.getItem(awardKey(2)) === '1' : false);
 // 年度最具影响力奖
-const annualMostInfluential = ref(stage === 3 ? localStorage.getItem(awardKey(3)) === '1' : false);
+const annualMostInfluential = ref(stage.value === 3 ? localStorage.getItem(awardKey(3)) === '1' : false);
 // 年度最幽默奖
-const theFunniestOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(4)) === '1' : false);
+const theFunniestOfYear = ref(stage.value === 3 ? localStorage.getItem(awardKey(4)) === '1' : false);
 // 年度最具公式奖
-const theMostPowerfulFormulaOfYear = ref(stage === 3 ? localStorage.getItem(awardKey(5)) === '1' : false);
+const theMostPowerfulFormulaOfYear = ref(stage.value === 3 ? localStorage.getItem(awardKey(5)) === '1' : false);
 // 年度最具哲学奖
-const annualMostPhilosophicalAward = ref(stage === 3 ? localStorage.getItem(awardKey(6)) === '1' : false);
+const annualMostPhilosophicalAward = ref(stage.value === 3 ? localStorage.getItem(awardKey(6)) === '1' : false);
 
 // 对话框标题
 const dialogTitle = computed(() => {
-    if (stage === 3) {
+    if (stage.value === 3) {
         return '请为烂梗选择一个奖项';
     }
     return '确认提名';
@@ -378,7 +395,7 @@ const showExhaustedRanking = () => {
     }).then(res => {
         data.total = res.data?.total || 0;
         data.tableData = res.data?.list || [];
-        if (stage === 3) {
+        if (stage.value === 3) {
             data.top20Page = 1;
             data.top20Data = data.tableData;
         }
@@ -390,7 +407,7 @@ const showExhaustedRanking = () => {
     });
 };
 const open = async (row: any) => {
-    if (stage === 3 && pickCnt.value <= 1) {
+    if (stage.value === 3 && pickCnt.value <= 1) {
         setTimeout(() => {
 
         }, 1500)
@@ -405,7 +422,7 @@ const pick = (row: any) => {
     awards.value = '';
 
     // 第一、二阶段直接提名，第三阶段需要选择奖项
-    if (stage === 3 ) {
+    if (stage.value === 3 ) {
         //判断第三阶段票数是否用完
         if (pickCnt.value <= 0) {
             // 弹窗提示
@@ -427,7 +444,7 @@ const pick = (row: any) => {
 const pickHot = () => {
     if (pickCnt.value <= 0) {
         isFinish.value = true
-        const voteText = stage === 3 ? '六次票' : '十次票';
+        const voteText = stage.value === 3 ? '六次票' : '十次票';
         ElMessageBox.alert(`你已经投过${voteText}了!`, '期待最终评奖结果吧!', {
             confirmButtonText: 'OK',
         });
@@ -436,7 +453,7 @@ const pickHot = () => {
     }
 
     // 第三阶段必须选奖项
-    if (stage === 3 && !awards.value) {
+    if (stage.value === 3 && !awards.value) {
         ElMessageBox.alert('', '请给这条烂梗选择一个奖项!', {
             confirmButtonText: 'OK',
         });
@@ -461,7 +478,7 @@ const pickHot = () => {
     requestData.barrageId = barrageId;
 
     // 第三阶段才传awards
-    if (stage === 3 && awards.value) {
+    if (stage.value === 3 && awards.value) {
         // 根据奖项ID映射为具体的奖项名称
         let awardName = '';
         switch (awards.value) {
@@ -494,7 +511,7 @@ const pickHot = () => {
         if (res.code == 600) {
             if (res.data === 'lst=0') {
                 pickCnt.value = 0;
-                localStorage.setItem(pickCntKey, '0');
+                localStorage.setItem(pickCntKey.value, '0');
                 showExhaustedRanking();
             }
             ElMessageBox.alert(res.msg, res.msg, {
@@ -504,19 +521,19 @@ const pickHot = () => {
         } else if (res.code == 500) {
             isFinish.value = false
             pickCnt.value = 0;
-            localStorage.setItem(pickCntKey, pickCnt.value.toString());
-            const voteText = stage === 3 ? '六次票' : '十次票';
+            localStorage.setItem(pickCntKey.value, pickCnt.value.toString());
+            const voteText = stage.value === 3 ? '六次票' : '十次票';
             ElMessageBox.alert(`你已经投过${voteText}了!`, '期待最终评奖结果吧!', {
                 confirmButtonText: 'OK',
             });
             return
         }
-        if (stage === 3 && awards.value) {
+        if (stage.value === 3 && awards.value) {
             localStorage.setItem(awards.value, '1');
         }
-        const voteText = stage === 3 ? '六票' : '十票';
+        const voteText = stage.value === 3 ? '六票' : '十票';
         // 修改消息文本，在第三阶段不提及评分
-        const message = stage === 3
+        const message = stage.value === 3
             ? `你投了一票,一共可以投${voteText}，还剩${pickCnt.value - 1}票，结果会根据票数和奖项选定`
             : `你投了一票,一共可以投${voteText}，还剩${pickCnt.value - 1}票，结果会根据票数选定`;
         if (selectedRow.value) {
@@ -525,13 +542,13 @@ const pickHot = () => {
             });
         }
         pickCnt.value -= 1;
-        localStorage.setItem(pickCntKey, pickCnt.value.toString());
+        localStorage.setItem(pickCntKey.value, pickCnt.value.toString());
         if (pickCnt.value <= 0) {
             showExhaustedRanking();
         }
 
         // 第三阶段才更新奖项状态
-        if (stage === 3) {
+        if (stage.value === 3) {
             switch (awards.value) {
                 case awardKey(1):  // 年度最具发展力奖
                     annualMostPromisingDevelopmentPotential.value = true;
@@ -600,7 +617,7 @@ const load = (pageNum: number | MouseEvent = 1) => {
     isHot.value = true;
     isQuery.value = false;  // 设置为提名榜状态
     loading.value = true;
-    if (stage === 4) {
+    if (stage.value === 4) {
         // 第四阶段加载最终结果
         httpInstance.get<AnnualFinalData>('/machine/hotTop20/loadTop20', {
             params: {
@@ -636,14 +653,46 @@ const load = (pageNum: number | MouseEvent = 1) => {
         pickSum.value = res.data;
     });
 }
+watch(stage, (currentStage, previousStage) => {
+    if (currentStage === previousStage) return;
+    const storedPickCnt = localStorage.getItem(pickCntKey.value);
+    pickCnt.value = storedPickCnt === null ? maxPickCnt.value : Number(storedPickCnt);
+    isFinish.value = pickCnt.value <= 0;
+    isQuery.value = false;
+    data.currentPage = 1;
+    data.top20Page = 1;
+    data.tableData = [];
+    data.top20Data = [];
+    if (currentStage === 3) {
+        annualMostPromisingDevelopmentPotential.value = localStorage.getItem(awardKey(1)) === '1';
+        theMostOutstandingStringOfYear.value = localStorage.getItem(awardKey(2)) === '1';
+        annualMostInfluential.value = localStorage.getItem(awardKey(3)) === '1';
+        theFunniestOfYear.value = localStorage.getItem(awardKey(4)) === '1';
+        theMostPowerfulFormulaOfYear.value = localStorage.getItem(awardKey(5)) === '1';
+        annualMostPhilosophicalAward.value = localStorage.getItem(awardKey(6)) === '1';
+    }
+    if (currentStage === 4) {
+        isTableVisible.value = true;
+        load(1);
+    } else if (isTableVisible.value) {
+        load(1);
+    }
+});
 onMounted(() => {
+    clockTimer = window.setInterval(() => {
+        now.value = getBeijingNow();
+    }, 1000);
     httpInstance.get<number>('/machine/hotTop20/pickSum').then(res => {
         pickSum.value = res.data;
     });
     // 第四阶段自动加载数据
-    if (stage === 4) {
+    if (stage.value === 4) {
+        isTableVisible.value = true;
         load(1);
     }
+});
+onUnmounted(() => {
+    window.clearInterval(clockTimer);
 });
 const loadTop20 = (pageNum: number | MouseEvent = 1) => {
     // 确保pageNum是数字类型
@@ -692,17 +741,17 @@ const toggleNominationList = () => {
 
 const handleOpen = () => {
     // 阶段2和3需要加载top20数据到主表格
-    if (stage === 2 || stage === 3) {
+    if (stage.value === 2 || stage.value === 3) {
         if (!data.tableData.length) {
             load(1)
         }
         isTableVisible.value = !isTableVisible.value;
-    } else if (stage === 1) {
+    } else if (stage.value === 1) {
         if (!data.tableData.length) {
             load(data.currentPage)
         }
         isTableVisible.value = !isTableVisible.value;
-    } else if (stage === 4) {
+    } else if (stage.value === 4) {
         isTableVisible.value = !isTableVisible.value;
         if (!data.top20List.length && !data.awardsList.length) {
             load(1);
@@ -712,10 +761,10 @@ const handleOpen = () => {
 
 // 处理表格行点击 - 阶段1从搜索数据提名，阶段2和3从top20数据提名，阶段4复制文本
 const handleRowClick = (row: any, event?: MouseEvent) => {
-    if (stage === 4) {
+    if (stage.value === 4) {
         // 第四阶段点击行复制文本
         copyText(row, event);
-    } else if (stage === 3) {
+    } else if (stage.value === 3) {
         // 阶段3点击行打开提名对话框
         open(row);
     } else {
@@ -726,10 +775,10 @@ const handleRowClick = (row: any, event?: MouseEvent) => {
 
 // 处理Top20表格行点击 - 阶段2和3从top20数据提名，阶段4复制文本
 const handleTop20RowClick = (row: any, event?: MouseEvent) => {
-    if (stage === 4) {
+    if (stage.value === 4) {
         // 第四阶段点击行复制文本
         copyText(row, event);
-    } else if (stage === 2 || stage === 3) {
+    } else if (stage.value === 2 || stage.value === 3) {
         // 阶段2和3点击行打开提名对话框
         open(row);
     } else {

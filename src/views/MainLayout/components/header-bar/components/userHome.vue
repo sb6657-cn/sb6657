@@ -30,7 +30,7 @@
                 <router-link to="/userInfo">
                     <el-dropdown-item>个人中心</el-dropdown-item>
                 </router-link>
-                <el-dropdown-item v-if="isRelogin.show" divided @click="douyuBindingView = true">绑定斗鱼账号</el-dropdown-item>
+                <el-dropdown-item v-if="isRelogin.show && authStore.douyuLoaded && !authStore.isDouyuBound" divided @click="douyuBindingView = true">绑定斗鱼账号</el-dropdown-item>
                 <el-dropdown-item command="login">
                     <span @click="ysCommunityNorms = true">隐私政策</span>
                 </el-dropdown-item>
@@ -57,7 +57,7 @@
         <div v-html="CommunityNorms"></div>
     </el-dialog>
     <el-dialog v-model="douyuBindingView" title="绑定斗鱼账号" :width="dialogWidth" :append-to-body="true">
-        <douyu-binding v-if="douyuBindingView" mode="account" />
+        <douyu-binding v-if="douyuBindingView" mode="account" @bound="handleDouyuBound" />
     </el-dialog>
 </template>
 
@@ -99,6 +99,7 @@ function logout() {
     }).then(() => {
         removeToken();
         isRelogin.value.show = false;
+        authStore.clearDouyuAccount();
     }).catch(() => { });
 }
 
@@ -111,7 +112,23 @@ function closeDialog() {
     loginView.value = false;
 }
 
+function handleDouyuBound() {
+    douyuBindingView.value = false;
+}
+
 function handleCommand() {}
+
+watch(
+    () => [isRelogin.value.show, authStore.loginSuccessTick],
+    ([loggedIn]) => {
+        if (loggedIn) {
+            void authStore.fetchDouyuAccount(true);
+        } else {
+            authStore.clearDouyuAccount();
+        }
+    },
+    { immediate: true }
+);
 
 watch(
     () => authStore.loginVisible,

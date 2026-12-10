@@ -790,7 +790,7 @@ const DNA_COLORS: Record<string, string> = {
     EXTENDED_DERIVATION: '#06b6d4',
 };
 
-const legendTypes = [
+const legendTypes = reactive([
     { value: 'DERIVED_FROM', label: '衍生自 / 扩展', color: '#fa541c', checked: true },
     { value: 'PARENT_OF', label: '父梗母体', color: '#13c2c2', checked: true },
     { value: 'SAME_TEMPLATE', label: '同模板继承', color: '#2f54eb', checked: true },
@@ -798,7 +798,14 @@ const legendTypes = [
     { value: 'HIGHLY_SIMILAR', label: '高度相似', color: '#52c41a', checked: true },
     { value: 'INFERRED_ORIGIN', label: '推导溯源', color: '#10b981', checked: true },
     { value: 'PHONETIC_PUN', label: '谐音变体', color: '#8b5cf6', checked: true },
-];
+    { value: 'EXTENDED_DERIVATION', label: '扩展衍生', color: '#06b6d4', checked: true },
+]);
+
+let dnaRequestSeq = 0;
+let dnaChartRaf = 0;
+let evolutionChartRaf = 0;
+let dnaResizeObserver: ResizeObserver | null = null;
+let evolutionResizeObserver: ResizeObserver | null = null;
 
 // DNA 搜索弹窗状态
 const dnaSearchVisible = ref(false);
@@ -1160,9 +1167,83 @@ watch(activeStage, (key) => {
     if (panels[key]?.error) void loadStage(key);
 });
 
+function cancelChartRafs() {
+    if (dnaChartRaf) {
+        window.cancelAnimationFrame(dnaChartRaf);
+        dnaChartRaf = 0;
+    }
+    if (evolutionChartRaf) {
+        window.cancelAnimationFrame(evolutionChartRaf);
+        evolutionChartRaf = 0;
+    }
+}
+
+function disconnectChartObservers() {
+    if (dnaResizeObserver) {
+        dnaResizeObserver.disconnect();
+        dnaResizeObserver = null;
+    }
+    if (evolutionResizeObserver) {
+        evolutionResizeObserver.disconnect();
+        evolutionResizeObserver = null;
+    }
+}
+
+function scheduleDnaChartRender(retries = 12) {
+    if (dnaChartRaf) {
+        window.cancelAnimationFrame(dnaChartRaf);
+        dnaChartRaf = 0;
+    }
+    if (!dnaVisible.value || dnaLoading.value || evolutionLoading.value || activeViewTab.value !== 'topology') return;
+    if (!dnaGraphData.value || !dnaGraphData.value.edges?.length) return;
+
+    nextTick(() => {
+        const el = document.getElementById('dna-echarts');
+        if (!el) return;
+        if (el.clientWidth <= 0 || el.clientHeight <= 0) {
+            if (retries > 0) {
+                dnaChartRaf = window.requestAnimationFrame(() => scheduleDnaChartRender(retries - 1));
+            }
+            return;
+        }
+        initDnaChart();
+    });
+}
+
+function scheduleEvolutionChartRender(retries = 12) {
+    if (evolutionChartRaf) {
+        window.cancelAnimationFrame(evolutionChartRaf);
+        evolutionChartRaf = 0;
+    }
+    if (!dnaVisible.value || dnaLoading.value || evolutionLoading.value) return;
+    if (activeViewTab.value !== 'flow' || flowDisplayMode.value !== 'timeline') return;
+    if (!evolutionGraph.value) return;
+
+    nextTick(() => {
+        const el = document.getElementById('evolution-echarts');
+        if (!el) return;
+        if (el.clientWidth <= 0 || el.clientHeight <= 0) {
+            if (retries > 0) {
+                evolutionChartRaf = window.requestAnimationFrame(() => scheduleEvolutionChartRender(retries - 1));
+            }
+            return;
+        }
+        renderEvolutionChart();
+    });
+}
+
+function scheduleVisibleChartRender() {
+    if (activeViewTab.value === 'topology') {
+        scheduleDnaChartRender();
+    } else if (activeViewTab.value === 'flow' && flowDisplayMode.value === 'timeline') {
+        scheduleEvolutionChartRender();
+    }
+}
+
 // 打开 DNA 与演变弹窗
 function openDna(barrageId: number) {
     if (!barrageId || barrageId <= 0) return;
+    const reqSeq = ++dnaRequestSeq;
     dnaVisible.value = true;
     dnaLoading.value = true;
     dnaGraphData.value = null;
@@ -1170,22 +1251,27 @@ function openDna(barrageId: number) {
     selectedNode.value = null;
 
     getMemeDnaGraphV6(barrageId).then((r) => {
+        if (reqSeq !== dnaRequestSeq) return;
         dnaLoading.value = false;
         if (!r._failure && (r as any).flatData) {
             dnaGraphData.value = (r as any).flatData as GraphResult;
-            nextTick(() => initDnaChart());
         }
+        scheduleVisibleChartRender();
+    }).catch(() => {
+        if (reqSeq !== dnaRequestSeq) return;
+        dnaLoading.value = false;
     });
-    loadEvolution(barrageId);
+    void loadEvolution(barrageId, reqSeq);
 }
 
 // 加载演变流程
-async function loadEvolution(memeId: number) {
+async function loadEvolution(memeId: number, reqSeq = dnaRequestSeq) {
     evolutionCenterId.value = memeId;
     evolutionLoading.value = true;
     evolutionError.value = '';
     try {
         const r = await getMemeDnaEvolutionV6(memeId);
+        if (reqSeq !== dnaRequestSeq) return;
         if (r._failure || !(r as any).flatData) {
             evolutionError.value = (r as any).msg || '拉取演变流程失败';
             evolutionGraph.value = null;
@@ -1193,13 +1279,14 @@ async function loadEvolution(memeId: number) {
             evolutionGraph.value = (r as any).flatData as EvolutionResult;
         }
     } catch (e: any) {
+        if (reqSeq !== dnaRequestSeq) return;
         evolutionError.value = e?.message || '拉取演变流程失败';
         evolutionGraph.value = null;
     } finally {
-        evolutionLoading.value = false;
-        nextTick(() => {
-            if (flowDisplayMode.value === 'timeline') renderEvolutionChart();
-        });
+        if (reqSeq === dnaRequestSeq) {
+            evolutionLoading.value = false;
+            scheduleVisibleChartRender();
+        }
     }
 }
 
@@ -1233,26 +1320,34 @@ function shuttleJump(index: number) {
 
 function pickCenter(id: number) {
     if (!id || id <= 0) return;
+    const reqSeq = ++dnaRequestSeq;
     dnaVisible.value = true;
     dnaLoading.value = true;
     dnaCenterId.value = id;
     selectedNode.value = null;
 
     getMemeDnaGraphV6(id).then((r) => {
+        if (reqSeq !== dnaRequestSeq) return;
         dnaLoading.value = false;
         if (!r._failure && (r as any).flatData) {
             dnaGraphData.value = (r as any).flatData as GraphResult;
-            nextTick(() => initDnaChart());
         }
+        scheduleVisibleChartRender();
+    }).catch(() => {
+        if (reqSeq !== dnaRequestSeq) return;
+        dnaLoading.value = false;
     });
-    loadEvolution(id);
+    void loadEvolution(id, reqSeq);
 }
 
 function refreshEvolution() {
-    if (evolutionCenterId.value) loadEvolution(evolutionCenterId.value);
+    if (evolutionCenterId.value) void loadEvolution(evolutionCenterId.value, dnaRequestSeq);
 }
 
 function onDnaDialogClose() {
+    dnaRequestSeq++;
+    cancelChartRafs();
+    disconnectChartObservers();
     if (dnaChart) {
         dnaChart.dispose();
         dnaChart = null;
@@ -1276,157 +1371,206 @@ function truncateFlowText(text?: string, max = 22) {
 // 渲染 ECharts 流程图 (时间轴流向)
 function renderEvolutionChart() {
     const el = document.getElementById('evolution-echarts');
-    if (!el || !evolutionGraph.value) return;
-    if (evolutionChart) evolutionChart.dispose();
+    if (!el || !evolutionGraph.value || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+    if (evolutionChart) {
+        evolutionChart.dispose();
+        evolutionChart = null;
+    }
+    if (evolutionResizeObserver) {
+        evolutionResizeObserver.disconnect();
+        evolutionResizeObserver = null;
+    }
     evolutionChart = echarts.init(el);
 
     const g = evolutionGraph.value;
     const centerId = g.center?.id || dnaCenterId.value;
-    const allNodes = g.nodes || [];
     const nodeById = new Map<number, MemeNodeV6>();
-    allNodes.forEach(n => nodeById.set(n.id, n));
+    (g.nodes || []).forEach(n => {
+        if (n && n.id != null) nodeById.set(n.id, n);
+    });
+    (g.ancestors || []).forEach(n => {
+        if (n && n.id != null && !nodeById.has(n.id)) nodeById.set(n.id, n);
+    });
+    (g.descendants || []).forEach(n => {
+        if (n && n.id != null && !nodeById.has(n.id)) nodeById.set(n.id, n);
+    });
     if (g.center) nodeById.set(centerId, g.center);
 
-    const times: number[] = [];
-    nodeById.forEach(n => {
-        const t = parseSubmitTime(n.submitTime);
-        if (t != null) times.push(t);
-    });
-    const tMin = times.length ? Math.min(...times) : 0;
-    const tMax = times.length ? Math.max(...times) : 1;
-    const tSpan = tMax - tMin || 1;
+    const centerTime = parseSubmitTime(nodeById.get(centerId)?.submitTime);
+    const ancestorSet = new Set<number>((g.ancestors || []).map(a => a.id).filter(id => id !== centerId));
+    const descendantSet = new Set<number>((g.descendants || []).map(d => d.id).filter(id => id !== centerId && !ancestorSet.has(id)));
 
-    const layerOf = new Map<number, number>();
-    const layerCount = 7;
+    // 把只在 g.nodes 里出现但未在 ancestors/descendants 分类的节点按时间归类，避免坐标缺失
     nodeById.forEach((n, id) => {
+        if (id === centerId || ancestorSet.has(id) || descendantSet.has(id)) return;
         const t = parseSubmitTime(n.submitTime);
-        if (t == null) { layerOf.set(id, -1); return; }
-        const ratio = (t - tMin) / tSpan;
-        const layer = Math.round(ratio * (layerCount - 1));
-        layerOf.set(id, layer);
+        if (centerTime != null && t != null && t < centerTime) {
+            ancestorSet.add(id);
+        } else {
+            descendantSet.add(id);
+        }
     });
 
-    const byLayer = new Map<number, number[]>();
-    layerOf.forEach((layer, id) => {
-        if (layer < 0) return;
-        if (!byLayer.has(layer)) byLayer.set(layer, []);
-        byLayer.get(layer)!.push(id);
-    });
+    const sortByTimeAsc = (ids: number[]) =>
+        ids.sort((a, b) => {
+            const ta = parseSubmitTime(nodeById.get(a)?.submitTime);
+            const tb = parseSubmitTime(nodeById.get(b)?.submitTime);
+            if (ta == null && tb == null) return a - b;
+            if (ta == null) return 1;
+            if (tb == null) return -1;
+            return ta - tb;
+        });
 
-    const centerLayer = layerOf.get(centerId) ?? Math.floor(layerCount / 2);
-    if (!byLayer.has(centerLayer)) byLayer.set(centerLayer, []);
-    const centerLayerArr = byLayer.get(centerLayer)!;
-    if (!centerLayerArr.includes(centerId)) centerLayerArr.unshift(centerId);
+    const ancestorIds = sortByTimeAsc(Array.from(ancestorSet));
+    const descendantIds = sortByTimeAsc(Array.from(descendantSet));
+
+    const chunkRows = (ids: number[], maxPerRow: number): number[][] => {
+        if (!ids.length) return [];
+        const rows: number[][] = [];
+        for (let i = 0; i < ids.length; i += maxPerRow) {
+            rows.push(ids.slice(i, i + maxPerRow));
+        }
+        return rows;
+    };
+
+    const canvasWidth = Math.max(el.clientWidth || 900, 720);
+    const maxPerRow = Math.max(2, Math.min(4, Math.floor((canvasWidth - 60) / 210)));
+    const ancestorRows = chunkRows(ancestorIds, maxPerRow);
+    const descendantRows = chunkRows(descendantIds, maxPerRow);
+    const orderedRows: number[][] = [...ancestorRows, [centerId], ...descendantRows];
+    const centerRowIndex = ancestorRows.length;
 
     const positions = new Map<number, { x: number; y: number }>();
-    const xSpan = 100;
-    const ySpan = 70;
-    byLayer.forEach((ids, layer) => {
-        const y = 60 + layer * ySpan;
-        const n = ids.length;
-        ids.forEach((id, i) => {
-            const x = n === 1 ? 50 : (10 + (i + 0.5) * (xSpan - 20) / n);
-            positions.set(id, { x, y });
+    const ySpan = 112;
+    const xGap = 220;
+    orderedRows.forEach((rowIds, rowIdx) => {
+        const y = 70 + rowIdx * ySpan;
+        const count = rowIds.length;
+        const rowSpan = Math.min(canvasWidth - 160, Math.max(count - 1, 0) * xGap);
+        const startX = canvasWidth / 2 - rowSpan / 2;
+        const stepX = count > 1 ? rowSpan / (count - 1) : 0;
+        rowIds.forEach((id, colIdx) => {
+            positions.set(id, {
+                x: count === 1 ? canvasWidth / 2 : startX + colIdx * stepX,
+                y,
+            });
         });
     });
-    if (!positions.has(centerId)) positions.set(centerId, { x: 50, y: 60 + centerLayer * ySpan });
 
+    const nodeIdSet = new Set<string>();
     const nodes = Array.from(nodeById.entries()).map(([id, n]) => {
-        const pos = positions.get(id) || { x: 50, y: 50 };
+        const strId = String(id);
+        nodeIdSet.add(strId);
+        const pos = positions.get(id) || { x: canvasWidth / 2, y: 70 + centerRowIndex * ySpan };
         const isCenter = id === centerId;
-        const wrap = wrapText(n.text || '', isCenter ? 22 : 18);
-        const fontSize = isCenter ? 12 : 10;
-        const charWidth = fontSize * 0.72;
-        const w = Math.max(wrap.maxLineChars * charWidth + 24, isCenter ? 160 : 120);
+        const isAncestor = ancestorSet.has(id);
+        const displayTitle = truncateFlowText(n.text || `#${id}`, isCenter ? 24 : 18);
+        const wrap = wrapText(displayTitle, isCenter ? 14 : 11);
+        const dateStr = n.submitTime ? fmtDate(n.submitTime) : '';
+        const metaLine = dateStr ? `#${id} · ${dateStr}` : `#${id}`;
+        const labelText = `${wrap.text}\n${metaLine}`;
+        const fontSize = isCenter ? 12 : 11;
+        const w = Math.max(isCenter ? 196 : 168, Math.min(230, Math.max(wrap.maxLineChars * (fontSize + 1) + 28, metaLine.length * 7.5 + 24)));
+        const h = Math.max(isCenter ? 64 : 56, wrap.lineCount * 17 + 34);
         return {
-            id: '' + id,
-            x: pos.x, y: pos.y,
+            id: strId,
+            name: strId,
+            x: pos.x,
+            y: pos.y,
             fixed: true,
-            symbol: 'rect',
-            symbolSize: [w, wrap.height],
+            symbol: 'roundRect',
+            symbolSize: [w, h],
             symbolKeepAspect: false,
             itemStyle: {
                 color: isCenter
                     ? new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                         { offset: 0, color: '#fa8c16' }, { offset: 1, color: '#d46b08' }
                     ])
-                    : (layerOf.get(id)! < centerLayer ? (theme.isDark ? '#2b213a' : '#f9f0ff') : (theme.isDark ? '#143336' : '#e6fffb')),
-                borderColor: isCenter ? '#d46b08' : (layerOf.get(id)! < centerLayer ? '#722ed1' : '#13c2c2'),
-                borderWidth: isCenter ? 2 : 1,
-                borderRadius: 6,
-                shadowBlur: isCenter ? 10 : 4,
+                    : (isAncestor
+                        ? (theme.isDark ? '#2b213a' : '#f9f0ff')
+                        : (theme.isDark ? '#143336' : '#e6fffb')),
+                borderColor: isCenter ? '#d46b08' : (isAncestor ? '#722ed1' : '#13c2c2'),
+                borderWidth: isCenter ? 2 : 1.5,
+                shadowBlur: isCenter ? 12 : 4,
                 shadowColor: isCenter ? 'rgba(212,107,8,0.4)' : 'rgba(0,0,0,0.08)',
             },
             label: {
                 show: true,
+                position: 'inside',
                 fontSize,
                 fontWeight: isCenter ? 700 : 600,
                 color: isCenter ? '#fff' : chartLabelColor(),
                 fontFamily: CHART_FONT,
-                formatter: (p: any) => {
-                    const node = nodeById.get(Number(p.name));
-                    if (!node) return p.name;
-                    const t = node.submitTime ? `${fmtDate(node.submitTime)}` : '';
-                    return `${node.text ? truncateFlowText(node.text, isCenter ? 18 : 14) : ''}\n#${node.id}${t ? '\n' + t : ''}`;
-                },
+                formatter: () => labelText,
                 align: 'center',
                 verticalAlign: 'middle',
-                padding: [4, 10],
-                lineHeight: isCenter ? 18 : 14,
+                lineHeight: 16,
             },
             raw: n,
         };
     });
 
-    const links = (g.edges || []).map((e: any) => ({
-        source: '' + e.sourceId,
-        target: '' + e.targetId,
-        lineStyle: {
-            color: DNA_COLORS[e.relationType] || '#8c8c8c',
-            width: Math.max(1.5, (e.score || 0) * 3),
-            type: e.relationType === 'DERIVED_FROM' ? 'solid' : 'dashed',
-            curveness: 0.15,
-        },
-        symbol: ['none', 'arrow'],
-        symbolSize: 8,
-        raw: e,
-    }));
+    // 统一按演变流向（母体 -> 衍生）绘制箭头
+    const linkKeySet = new Set<string>();
+    const links: any[] = [];
+    for (const e of g.edges || []) {
+        const isUpwardRel = e.relationType === 'DERIVED_FROM' || e.relationType === 'INFERRED_ORIGIN';
+        const fromId = String(isUpwardRel ? e.targetId : e.sourceId);
+        const toId = String(isUpwardRel ? e.sourceId : e.targetId);
+        if (fromId === toId || !nodeIdSet.has(fromId) || !nodeIdSet.has(toId)) continue;
+        const linkKey = `${fromId}->${toId}`;
+        if (linkKeySet.has(linkKey)) continue;
+        linkKeySet.add(linkKey);
+        links.push({
+            source: fromId,
+            target: toId,
+            lineStyle: {
+                color: DNA_COLORS[e.relationType] || '#8c8c8c',
+                width: Math.max(1.8, (e.score || 0) * 3),
+                type: e.relationType === 'DERIVED_FROM' || e.relationType === 'PARENT_OF' ? 'solid' : 'dashed',
+                curveness: 0.12,
+                opacity: 0.85,
+            },
+            symbol: ['none', 'arrow'],
+            symbolSize: 8,
+            raw: e,
+        });
+    }
 
     evolutionChart.setOption({
         tooltip: {
-            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
+            trigger: 'item',
+            extraCssText: `font-family:${CHART_FONT};font-size:12px;max-width:320px;white-space:normal;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
             formatter: (p: any) => {
                 if (p.dataType === 'node') {
                     const n = p.data?.raw;
-                    if (!n) return p.name;
-                    const time = n.submitTime ? `<br/>${fmtDate(n.submitTime)}` : '';
+                    if (!n) return '';
+                    const time = n.submitTime ? `<br/>投稿时间：${fmtDate(n.submitTime)}` : '';
                     const kw = (n.keywords || []).slice(0, 5).join('、') || '—';
-                    return `<b>#${n.id} ${n.text ? '· ' + truncateFlowText(n.text, 30) : ''}</b>${time}<br/>关键词：${kw}<br/><span style="color:#409eff">点击可穿梭追踪</span>`;
+                    return `<b>#${n.id} ${n.text ? '· ' + truncateFlowText(n.text, 40) : ''}</b>${time}<br/>关键词：${kw}<br/><span style="color:#409eff">点击可穿梭追踪</span>`;
                 }
                 if (p.dataType === 'edge') {
                     const e = p.data?.raw;
                     if (!e) return '';
                     const pct = ((e.score || 0) * 100).toFixed(1);
-                    return `<b>${e.relationLabel || e.relationType}</b> · ${pct}%<br/>` +
-                        `#${e.sourceId} → #${e.targetId}`;
+                    return `<b>${e.relationLabel || e.relationType}</b> · ${pct}%<br/>#${p.data.source} → #${p.data.target}`;
                 }
                 return '';
             }
         },
         animation: true,
-        animationDuration: 600,
+        animationDuration: 500,
         series: [{
             type: 'graph',
             layout: 'none',
-            coordinateSystem: null,
             roam: true,
-            draggable: true,
+            draggable: false,
+            scaleLimit: { min: 0.4, max: 2.2 },
             data: nodes,
             links,
             edgeSymbol: ['none', 'arrow'],
             edgeSymbolSize: 8,
             emphasis: { focus: 'adjacency', lineStyle: { width: 4 } },
-            label: { show: false },
             z: 3,
         }],
     }, true);
@@ -1438,25 +1582,14 @@ function renderEvolutionChart() {
         }
     });
 
-    const layers = [];
-    for (let i = 0; i < layerCount; i++) {
-        const y = 60 + i * ySpan;
-        const label = i === 0 ? '最早母体源头' : i === layerCount - 1 ? '最新衍生变体' : '';
-        layers.push({
-            type: 'line',
-            shape: { x1: 0, y1: y, x2: 100, y2: y },
-            style: { stroke: theme.isDark ? '#2d3748' : '#e8e8e8', lineDash: [2, 4] },
-            silent: true,
+    if (typeof ResizeObserver !== 'undefined') {
+        evolutionResizeObserver = new ResizeObserver(() => {
+            if (evolutionChart && el.clientWidth > 0 && el.clientHeight > 0) {
+                evolutionChart.resize();
+            }
         });
-        if (label) {
-            layers.push({
-                type: 'text',
-                style: { text: label, x: 100, y: y - 6, fill: theme.isDark ? '#718096' : '#bbb', font: '10px ' + CHART_FONT },
-                silent: true,
-            });
-        }
+        evolutionResizeObserver.observe(el);
     }
-    evolutionChart.setOption({ graphic: layers });
 }
 
 function parseSubmitTime(s: string | undefined | null): number | null {
@@ -1489,100 +1622,126 @@ function wrapText(text: string, maxChars = 36): { text: string; lineCount: numbe
 // 初始化力导向 DNA 拓扑图
 function initDnaChart() {
     const el = document.getElementById('dna-echarts');
-    if (!el || !dnaGraphData.value) return;
-    if (dnaChart) dnaChart.dispose();
+    if (!el || !dnaGraphData.value || el.clientWidth <= 0 || el.clientHeight <= 0) return;
+    if (dnaChart) {
+        dnaChart.dispose();
+        dnaChart = null;
+    }
+    if (dnaResizeObserver) {
+        dnaResizeObserver.disconnect();
+        dnaResizeObserver = null;
+    }
+
     const g = dnaGraphData.value;
+    if (!g.center) return;
     dnaChart = echarts.init(el);
-    const idSet = new Set<number>();
+
+    const idSet = new Set<string>();
     const nodes: any[] = [];
     const links: any[] = [];
 
-    // center
-    const centerWrap = wrapText(g.center?.text || '', 42);
+    // 中心节点
+    const centerStrId = String(g.center.id);
+    const centerTitle = truncateFlowText(g.center.text || `#${g.center.id}`, 32);
+    const centerWrap = wrapText(centerTitle, 16);
     const centerFontSize = 13;
-    const centerCharWidth = centerFontSize * 0.72;
-    const centerWidth = Math.max(centerWrap.maxLineChars * centerCharWidth + 32, 220);
+    const centerWidth = Math.max(centerWrap.maxLineChars * 14 + 32, 180);
+    const centerHeight = Math.max(centerWrap.lineCount * 20 + 24, 52);
     nodes.push({
-        id: g.center.id,
+        id: centerStrId,
         name: centerWrap.text,
-        symbol: 'rect',
-        symbolSize: [centerWidth, centerWrap.height],
+        symbol: 'roundRect',
+        symbolSize: [centerWidth, centerHeight],
         symbolKeepAspect: false,
         itemStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
                 { offset: 0, color: '#8b5cf6' }, { offset: 1, color: '#5b21b6' }
             ]),
-            borderRadius: 4,
-            shadowBlur: 10,
+            borderColor: '#7c3aed',
+            borderWidth: 2,
+            shadowBlur: 12,
             shadowColor: 'rgba(139, 92, 246, 0.45)'
         },
         label: {
             show: true,
+            position: 'inside',
             fontSize: centerFontSize,
             fontWeight: 'bold',
             color: '#fff',
             fontFamily: CHART_FONT,
-            formatter: '{b}',
+            formatter: () => centerWrap.text,
             align: 'center',
             verticalAlign: 'middle',
-            padding: [6, 14],
-            lineHeight: 22,
-            width: centerWidth - 28,
-            overflow: 'break',
+            lineHeight: 20,
         },
         raw: g.center
     });
-    idSet.add(g.center.id);
+    idSet.add(centerStrId);
 
-    const nodeColor: Record<number, string> = {};
-    for (const e of g.edges) if (!nodeColor[e.targetId]) nodeColor[e.targetId] = DNA_COLORS[e.relationType] || '#8c8c8c';
+    const nodeColor: Record<string, string> = {};
+    for (const e of g.edges || []) {
+        const sId = String(e.sourceId);
+        const tId = String(e.targetId);
+        const relColor = DNA_COLORS[e.relationType] || '#8c8c8c';
+        if (tId !== centerStrId && !nodeColor[tId]) nodeColor[tId] = relColor;
+        if (sId !== centerStrId && !nodeColor[sId]) nodeColor[sId] = relColor;
+    }
 
-    for (const n of g.nodes) {
-        if (idSet.has(n.id)) continue;
-        const text = n.text || '';
-        const wrap = wrapText(text, 36);
+    for (const n of g.nodes || []) {
+        if (!n || n.id == null) continue;
+        const nStrId = String(n.id);
+        if (idSet.has(nStrId)) continue;
+        const displayTitle = truncateFlowText(n.text || `#${n.id}`, 28);
+        const wrap = wrapText(displayTitle, 14);
         const nFontSize = 11;
-        const nCharWidth = nFontSize * 0.72;
-        const nWidth = Math.max(wrap.maxLineChars * nCharWidth + 32, 140);
+        const nWidth = Math.max(wrap.maxLineChars * 12 + 28, 136);
+        const nHeight = Math.max(wrap.lineCount * 17 + 20, 42);
+        const accentColor = nodeColor[nStrId] || '#64748b';
         nodes.push({
-            id: n.id,
+            id: nStrId,
             name: wrap.text,
-            symbol: 'rect',
-            symbolSize: [nWidth, wrap.height],
+            symbol: 'roundRect',
+            symbolSize: [nWidth, nHeight],
             symbolKeepAspect: false,
             itemStyle: {
-                color: nodeColor[n.id] || '#8c8c8c',
-                borderRadius: 4,
-                opacity: 0.95,
-                shadowBlur: 4,
-                shadowColor: 'rgba(0,0,0,0.1)'
+                color: theme.isDark ? '#1e293b' : '#ffffff',
+                borderColor: accentColor,
+                borderWidth: 2,
+                shadowBlur: 6,
+                shadowColor: 'rgba(0,0,0,0.12)'
             },
             label: {
                 show: true,
+                position: 'inside',
                 fontSize: nFontSize,
+                fontWeight: 500,
                 color: chartLabelColor(),
                 fontFamily: CHART_FONT,
-                formatter: '{b}',
+                formatter: () => wrap.text,
                 align: 'center',
-                padding: [6, 14],
-                lineHeight: 18,
-                width: nWidth - 28,
-                overflow: 'break',
+                verticalAlign: 'middle',
+                lineHeight: 17,
             },
             raw: n
         });
-        idSet.add(n.id);
+        idSet.add(nStrId);
     }
 
-    for (const e of g.edges) {
-        if (!legendTypes.find(t => t.value === e.relationType)?.checked) continue;
+    for (const e of g.edges || []) {
+        const legendItem = legendTypes.find(t => t.value === e.relationType);
+        if (legendItem && !legendItem.checked) continue;
+        const src = String(e.sourceId);
+        const tgt = String(e.targetId);
+        if (!idSet.has(src) || !idSet.has(tgt) || src === tgt) continue;
         links.push({
-            source: '' + e.sourceId,
-            target: '' + e.targetId,
+            source: src,
+            target: tgt,
             lineStyle: {
-                type: e.relationType === 'DERIVED_FROM' ? 'solid' : (e.score >= 0.7 ? 'solid' : 'dashed'),
-                width: Math.max(1, e.score * 3),
-                color: DNA_COLORS[e.relationType] || '#8c8c8c'
+                type: e.relationType === 'DERIVED_FROM' || e.relationType === 'PARENT_OF' ? 'solid' : (e.score >= 0.7 ? 'solid' : 'dashed'),
+                width: Math.max(1.5, (e.score || 0) * 3),
+                color: DNA_COLORS[e.relationType] || '#8c8c8c',
+                curveness: 0.08,
+                opacity: 0.85,
             },
             raw: e
         });
@@ -1590,15 +1749,16 @@ function initDnaChart() {
 
     dnaChart.setOption({
         tooltip: {
-            extraCssText: `font-family:${CHART_FONT};font-size:11px;max-width:320px;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
+            trigger: 'item',
+            extraCssText: `font-family:${CHART_FONT};font-size:12px;max-width:320px;white-space:normal;background:${theme.isDark ? '#1f2937' : '#fff'};color:${theme.isDark ? '#f3f4f6' : '#111827'};border-color:${theme.isDark ? '#374151' : '#e5e7eb'};`,
             formatter: (p: any) => {
                 if (p.dataType === 'node') {
                     const n = p.data?.raw;
-                    if (!n) return p.name;
-                    const time = n.submitTime ? `<br/>${fmtDate(n.submitTime)}` : '';
+                    if (!n) return '';
+                    const time = n.submitTime ? `<br/>投稿时间：${fmtDate(n.submitTime)}` : '';
                     const kw = (n.keywords || []).slice(0, 5).join('、') || '—';
-                    const line = [n.id, n.text].filter(Boolean).join(' ') + time;
-                    return `<b>#${line}</b><br/>关键词：${kw}<br/><span style="color:#409eff">双击可穿梭追踪</span>`;
+                    const line = [n.id, n.text].filter(Boolean).join(' · ') + time;
+                    return `<b>#${line}</b><br/>关键词：${kw}<br/><span style="color:#409eff">单击看详情，双击可穿梭追踪</span>`;
                 }
                 if (p.dataType === 'edge') {
                     const e = p.data?.raw;
@@ -1625,9 +1785,17 @@ function initDnaChart() {
             links,
             roam: true,
             draggable: true,
-            force: { friction: 0.25, repulsion: 850, gravity: 0.05, edgeLength: [200, 550] },
-            emphasis: { focus: 'adjacency', lineStyle: { width: 6 } },
-            label: { fontSize: 10 }
+            scaleLimit: { min: 0.35, max: 2.5 },
+            edgeSymbol: ['none', 'arrow'],
+            edgeSymbolSize: 7,
+            force: {
+                layoutAnimation: true,
+                friction: 0.3,
+                repulsion: 720,
+                gravity: 0.08,
+                edgeLength: [140, 280],
+            },
+            emphasis: { focus: 'adjacency', lineStyle: { width: 5 } },
         }]
     }, true);
 
@@ -1642,11 +1810,20 @@ function initDnaChart() {
             shuttleTo(params.data.raw.id, params.data.raw.text);
         }
     });
+
+    if (typeof ResizeObserver !== 'undefined') {
+        dnaResizeObserver = new ResizeObserver(() => {
+            if (dnaChart && el.clientWidth > 0 && el.clientHeight > 0) {
+                dnaChart.resize();
+            }
+        });
+        dnaResizeObserver.observe(el);
+    }
 }
 
 function applyFilter() {
-    if (dnaChart && dnaGraphData.value) {
-        initDnaChart();
+    if (dnaGraphData.value) {
+        scheduleDnaChartRender();
     }
 }
 
@@ -1669,21 +1846,20 @@ onMounted(async () => {
 watch(
     () => theme.isDark,
     () => {
-        if (dnaGraphData.value) initDnaChart();
-        if (evolutionGraph.value && flowDisplayMode.value === 'timeline') renderEvolutionChart();
+        scheduleVisibleChartRender();
     },
 );
 
 watch(
-    () => flowDisplayMode.value,
-    (m) => {
-        if (m === 'timeline') {
-            nextTick(() => renderEvolutionChart());
-        }
-    }
+    () => [dnaVisible.value, dnaLoading.value, evolutionLoading.value, activeViewTab.value, flowDisplayMode.value],
+    () => {
+        scheduleVisibleChartRender();
+    },
 );
 
 onUnmounted(() => {
+    cancelChartRafs();
+    disconnectChartObservers();
     observers.forEach(o => o.disconnect());
     clearHoverTipTimers();
     if (evolutionChart) {
@@ -2657,6 +2833,20 @@ onUnmounted(() => {
     flex-shrink: 0;
     overflow-y: auto;
     max-height: 100%;
+}
+@media (max-width: 900px) {
+    .dna-graph-layout {
+        flex-direction: column;
+        height: auto;
+    }
+    .dna-echarts-container {
+        height: 400px;
+        flex: none;
+    }
+    .dna-sidebar {
+        width: 100%;
+        max-height: 260px;
+    }
 }
 .dna-info-card {
     background: var(--card-bg);
