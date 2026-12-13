@@ -184,6 +184,8 @@ export const WS_SERVER_ADDRESS = SERVER_ADDRESS.replace(/^http/, 'ws');
 
 ### AI 造梗
 
+AI 造梗后端使用 AgentScope Java 编排 OpenAI 兼容模型，前端继续消费既有 SSE 事件协议。页面保留串子 Agent 工作台布局、会话记录、思考过程、站内工具卡片、联网搜索和造梗候选卡片；模型运行时替换不会改变这些交互。
+
 | 方法   | 路径                                | 调用位置     | 用途              |
 | ------ | ----------------------------------- | ------------ | ----------------- |
 | GET    | `/ai/sessions`                      | `AIChat.vue` | 会话列表          |

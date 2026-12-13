@@ -33,7 +33,7 @@
     <main class="chat-main">
       <header class="chat-header">
         <div class="header-left">
-          <h3>{{ currentTitle || '6657 AI 造梗与电竞 Agent' }}</h3>
+          <h3>{{ currentTitle || '6657 Agent 造梗与电竞 Agent' }}</h3>
           <span class="model-badge">串子 Agent · 已接入6657站内工具</span>
         </div>
         <div class="header-right">
@@ -49,7 +49,7 @@
       <div class="chat-window" ref="chatWindow">
         <div v-if="messages.length === 0 && !streaming" class="welcome-msg">
           <div class="welcome-hero-card">
-            <div class="welcome-hero-badge">⚡ 6657 AI AGENT WORKSPACE</div>
+            <div class="welcome-hero-badge">⚡ 6657 AGENT WORKSPACE</div>
             <h2>6657 玩机器 AI 造梗搭子 &amp; 站内智能体</h2>
             <p>自主调用站内烂梗库、最新入库投稿、烂梗擂台PK、生命周期、CS2赛事与每日签到，卡片化直出弹幕</p>
           </div>

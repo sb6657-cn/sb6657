@@ -1,6 +1,6 @@
 {
   "name": "sb6657.cn",
-  "version": "3.16.14+20261209",
+  "version": "3.16.15+20261213",
   "private": true,
   "packageManager": "pnpm@11.3.0",
   "scripts": {
