@@ -19,14 +19,12 @@
         <HomeNowStrip />
         <HomePlaza />
         <el-backtop :right="50" :bottom="50" />
-        <ChatRoom class="ChatRoom card"></ChatRoom>
         <HomeWordCloudPanel v-if="showInlinePanels" class="mobile-word-cloud" />
         <HomeCheckinStrip v-if="showInlinePanels" class="mobile-checkin" />
     </div>
 </template>
 
 <script setup lang="ts">
-import ChatRoom from '@/components/ChatRoom.vue';
 import AnnualHotList from '@/components/AnnualHotList.vue';
 import DidYouKnow from '@/components/home/didYouKnow.vue';
 import HomeIntro from '@/components/home/homeIntro.vue';
@@ -106,19 +104,8 @@ onBeforeUnmount(() => {
         }
     }
 }
-
-.ChatRoom {
-    margin: 10px 0;
-}
-
 .mobile-annual-hot-list {
     display: none;
-}
-
-@media (width > 768px) {
-    .ChatRoom {
-        display: none;
-    }
 }
 
 @media (width > 1200px) {
