@@ -1,11 +1,11 @@
 <template>
 	<div>
-		<div id="online-count">
+		<div v-if="!isMobile" id="online-count">
 			<p>当前在线人数: {{ onlineCount }}</p>
 		</div>
-		<p v-if="!isOpen">您已掉线</p>
+		<p v-if="!isMobile && !isOpen">您已掉线</p>
 		<!-- <el-button @click="closeWebSocket">关闭连接</el-button> -->
-		<el-button @click="reconnectWebSocket" v-if="!isOpen">重新连接</el-button>
+		<el-button @click="reconnectWebSocket" v-if="!isMobile && !isOpen">重新连接</el-button>
 		<!-- <div id="message-container" ref="messageContainer">
 			<div v-for="(msg, index) in messages" :key="index"
 				:class="{ 'message-bubble': true, 'mine': msg.isMine, 'others': !msg.isMine }">
@@ -22,10 +22,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { ElMessage, ElMessageBox } from 'element-plus';
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ElMessageBox } from 'element-plus';
 import httpInstance from "@/apis/httpInstance";
 import { WS_SERVER_ADDRESS } from '@/constants/backend';
+import { useIsMobile } from '@/composables/useIsMobile';
 
 interface Message {
 	text: string;
@@ -39,7 +40,7 @@ interface WebSocketData {
 	userId?: string;
 	count?: number;
 }
-const isOpen = ref(true)
+const isOpen = ref(false)
 const websocket = ref<WebSocket | null>(null);
 const clientId = ref<string>(Math.random().toString(36).substr(2));
 const userId = ref<string>(''); // 用户输入的ID
@@ -50,19 +51,13 @@ const onlineCount = ref<number>(0);
 const ChatRoomLoading = ref<boolean>(false);
 const firstIn = ref<boolean>(false);
 const messageContainer = ref<HTMLElement | null>(null); // 引用消息容器
+const isMobile = useIsMobile();
+let connectionCheckTimer: ReturnType<typeof setInterval> | null = null;
 
 interface SensitiveWordData {
 	sensitive_words: string[];
 }
 
-// 判断当前浏览器是否支持WebSocket
-if ('WebSocket' in window) {
-	websocket.value = new WebSocket(`${WS_SERVER_ADDRESS}/machine/ws/${clientId.value}`);
-} else {
-	ElMessageBox.alert('浏览器不支持在线聊天', '😣', {
-		confirmButtonText: 'OK',
-	});
-}
 //过滤敏感词
 const filterWord = async () => {
 	try {
@@ -129,9 +124,12 @@ const onWebSocketMessage = (event: MessageEvent) => {
 };
 
 // 连接关闭的回调方法
-const onWebSocketClose = () => {
+const onWebSocketClose = (event: CloseEvent) => {
 	isOpen.value = false
 	messages.value.push({ text: '连接已关闭', isMine: false, time: getCurrentTime() });
+	if (event.currentTarget === websocket.value) {
+		websocket.value = null;
+	}
 };
 
 // 发送消息
@@ -173,29 +171,30 @@ const send = async () => {
 // 关闭连接
 const closeWebSocket = () => {
 	isOpen.value = false
-	if (websocket.value && websocket.value.readyState === WebSocket.OPEN) {
+	if (websocket.value && websocket.value.readyState !== WebSocket.CLOSED) {
 		websocket.value.close();
 	}
 };
 
-// 重新连接
 const reconnectWebSocket = (): boolean => {
-  if (websocket.value && websocket.value.readyState === WebSocket.CONNECTING) {
-    return false; // 正在连接中，不重复连接
-  }
-
-  try {
-    websocket.value = new WebSocket(`${WS_SERVER_ADDRESS}/machine/ws/${clientId.value}`);
-    websocket.value.onerror = onWebSocketError;
-    websocket.value.onopen = onWebSocketOpen;
-    websocket.value.onmessage = onWebSocketMessage;
-    websocket.value.onclose = onWebSocketClose;
-
-    return true; // 成功触发连接
-  } catch (error) {
-    console.error('重连失败', error);
-    return false;
-  }
+	if (isMobile.value || typeof WebSocket === 'undefined') {
+		return false;
+	}
+	if (websocket.value && websocket.value.readyState !== WebSocket.CLOSED) {
+		return false;
+	}
+	try {
+		const connection = new WebSocket(WS_SERVER_ADDRESS + '/machine/ws/' + clientId.value);
+		websocket.value = connection;
+		connection.onerror = onWebSocketError;
+		connection.onopen = onWebSocketOpen;
+		connection.onmessage = onWebSocketMessage;
+		connection.onclose = onWebSocketClose;
+		return true;
+	} catch (error) {
+		console.error('重连失败', error);
+		return false;
+	}
 };
 
 // 获取当前时间
@@ -223,34 +222,51 @@ const scrollToBottom = () => {
 	}
 };
 
-// 监听窗口关闭事件，当窗口关闭时，主动去关闭websocket连接
-onBeforeUnmount(() => {
-	closeWebSocket();
+const startConnectionCheck = () => {
+	if (connectionCheckTimer !== null || typeof WebSocket === 'undefined') {
+		return;
+	}
+	connectionCheckTimer = setInterval(() => {
+		if (!isMobile.value && !isOpen.value && (!websocket.value || websocket.value.readyState === WebSocket.CLOSED)) {
+			reconnectWebSocket();
+		}
+	}, 1000 * 10);
+};
+
+const stopConnectionCheck = () => {
+	if (connectionCheckTimer !== null) {
+		clearInterval(connectionCheckTimer);
+		connectionCheckTimer = null;
+	}
+};
+
+watch(isMobile, mobile => {
+	if (mobile) {
+		stopConnectionCheck();
+		closeWebSocket();
+		return;
+	}
+	reconnectWebSocket();
+	startConnectionCheck();
 });
 
 onMounted(() => {
-	if (websocket.value) {
-		websocket.value.onerror = onWebSocketError;
-		websocket.value.onopen = onWebSocketOpen;
-		websocket.value.onmessage = onWebSocketMessage;
-		websocket.value.onclose = onWebSocketClose;
+	if (isMobile.value) {
+		return;
 	}
-	// 每5秒检查一次连接状态
-	setInterval(() => {
-    // console.log('当前连接状态:', isOpen.value);
+	if (typeof WebSocket === 'undefined') {
+		ElMessageBox.alert('浏览器不支持在线聊天', '😣', {
+			confirmButtonText: 'OK',
+		});
+		return;
+	}
+	reconnectWebSocket();
+	startConnectionCheck();
+});
 
-    if (!isOpen.value) {
-      console.log('检测到断开，正在尝试重新连接...');
-      closeWebSocket(); // 确保旧连接已关闭
-      const isReconnected = reconnectWebSocket();
-
-      if (isReconnected) {
-        console.log('重连请求已发出');
-      } else {
-        console.log('当前正在连接中，跳过重复连接');
-      }
-    }
-  }, 1000 * 10); // 每10秒执行一次
+onBeforeUnmount(() => {
+	stopConnectionCheck();
+	closeWebSocket();
 });
 </script>
 

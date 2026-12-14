@@ -374,7 +374,6 @@ Home
 ├─ RandomMeme
 ├─ HomeNowStrip（近 5 分钟热度第一名，整行进 /hotwall）
 ├─ HomePlaza（2×2 玩法预览卡：擂台 / 生命周期 / 烂度榜 / 相册）
-├─ ChatRoom（移动端内容流里显示，桌面端 CSS 隐藏）
 ├─ HomeWordCloudPanel（移动端显示）
 └─ HomeCheckinStrip（移动端正文流最底部；桌面由 HomeRightDock 挂在原广告位）
 ```
@@ -675,6 +674,7 @@ App.vue
 - `.content` 占剩余空间。
 - 首页在超过 1200px 时额外加 `.content--with-home-sidebar`，右侧预留 360px 给词云/签到；1200px 及以下放回正文流，首页介绍卡片改为上下排列。
 - `FloatingSidebar` 显示可拖拽聊天室、首页词云、广告、竖排按钮。
+- `FloatingSidebar` 的聊天室只在桌面端挂载，桌面端聊天室使用 `/machine/ws`。
 
 ### 移动端
 
@@ -687,7 +687,8 @@ App.vue
 - `MobileHeader` 不 sticky，内部换行。
 - 内容区不设置全局实色背景，避免遮挡 `Starrysky.vue`；需要独立底色的页面由页面组件自行设置。
 - `FloatingSidebar` 隐藏可拖拽聊天室和固定广告，只保留变窄的竖排入口。
-- `Home.vue` 里显示移动端 `HomeWordCloudPanel`，聊天室进入内容流。
+- `MainLayout.vue` 全局挂载移动端 `SiteOnlineCount`，通过 WebSocket 持续统计在线人数并固定显示在左下角。
+- `Home.vue` 只显示移动端 `HomeWordCloudPanel` 和签到条，不再挂载首页聊天室。
 - 成长页的统计项换成两列、勋章固定两列；烂度页把投票操作移到整行底部；擂台把左右对手改为上下排列；签到页把打赏表单改为纵向。
 - 生命周期阶段面板靠 `auto-fit/minmax(250px, 1fr)` 自然收成单列，DNA 图在 768px 以下改为图表在上、详情在下。
 - “合成大猪头”的 Vue 弹窗在 768px 及以下全屏，原生游戏同步切换窄屏控件，排行榜按需显示。

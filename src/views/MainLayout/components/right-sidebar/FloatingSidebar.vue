@@ -3,7 +3,7 @@
         <HomeRightDock v-if="showHomeWordCloud" class="home-right-checkin" />
         <HomeWordCloudPanel v-if="showHomeWordCloud" class="home-right-word-cloud" />
 
-        <div class="draggable chat-room-draggable" :style="{ left: `${chatX}vw`, top: `${chatY}px` }" @mousedown="startDrag" v-show="isChatVisible">
+        <div v-if="!isMobile" class="draggable chat-room-draggable" :style="{ left: `${chatX}vw`, top: `${chatY}px` }" @mousedown="startDrag" v-show="isChatVisible">
             <ChatRoom />
             <el-button class="close-button" @click="closeChat" type="primary" circle text>
                 <X :size="16" style="color: #ff4757;" />
@@ -271,6 +271,10 @@ onBeforeUnmount(() => {
     position: fixed;
     cursor: Move;
     z-index: 100;
+}
+
+.chat-room-draggable {
+    margin-top: -30px;
 }
 
 .annual-hot-list-draggable {

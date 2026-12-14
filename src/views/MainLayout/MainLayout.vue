@@ -18,6 +18,7 @@
         <span class="version site-version">{{ sbVersion }}</span>
     </RouterLink>
     <FloatingSidebar :is-home-route="isHomeRoute" />
+    <SiteOnlineCount v-if="isMobile" />
     <div class="GuiBin">当前直播间贵宾数:{{ OniValue }}</div>
 </template>
 
@@ -28,6 +29,7 @@ import GlobalDialogHost from '@/components/global-dialog-host.vue';
 import MobileTopTabs from '@/components/mobile-top-tabs.vue';
 import DesktopSidebar from '@/components/desktop-sidebar.vue';
 import FloatingSidebar from '@/views/MainLayout/components/right-sidebar/FloatingSidebar.vue';
+import SiteOnlineCount from '@/components/SiteOnlineCount.vue';
 import { useRoute } from 'vue-router';
 import { sbVersion } from '@/apis/httpInstance';
 import { useGuiBinStore } from '@/stores/GuiBinStore';
