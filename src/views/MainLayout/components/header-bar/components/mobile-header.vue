@@ -81,6 +81,7 @@ function complaintButton() {
 }
 
 .header-primary {
+    position: relative;
     width: calc(100% - 20px);
     height: 100%;
     display: flex;
