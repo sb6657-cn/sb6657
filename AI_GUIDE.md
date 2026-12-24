@@ -123,7 +123,7 @@ export const WS_SERVER_ADDRESS = SERVER_ADDRESS.replace(/^http/, 'ws');
 | GET  | `/machine/getBarrageInfo/{barrageId}` | 帖子列表                                            | 根据烂梗 ID 获取烂梗内容                   |
 | GET  | `/machine/MeMemesPageList`            | `Me-memes.vue`                                      | 我的烂梗投稿                               |
 | GET  | `/machine/InProgressMatch`            | `meme-submission.vue`                               | 获取当前进行中的大型赛事，用于投稿关联赛事 |
-| GET  | `/machine/WordCloud`                  | `wordCloud.vue`                                     | 搜索词云数据                               |
+| GET  | `/machine/WordCloud`                  | `wordCloud.vue`、`header-search.vue`                  | 首页搜索词云和顶部热门搜索                 |
 
 `API` 常量里还保留了若干分类路径，例如 `GET_FK_WJQ_MEME`、`GET_QUQU_MEME`，现在主要靠 `/machine/Page?` 加 `tags` 参数实现分类。
 
@@ -444,7 +444,7 @@ UI：
 
 - logo 和标题
 - 24h 热门轮播入口
-- 搜索框
+- 搜索框和投稿按钮
 - 上传照片/建议/BUG 按钮
 - 商务/斗鱼/GitHub/赞赏入口
 - 消息入口
@@ -458,7 +458,9 @@ UI：
 - 操作按钮压缩成一行。
 - 操作区提供主题切换入口。
 
-移动端 24h 热门条由首页 `Home.vue` 在横幅与公告之间渲染，随正文滚动到吸顶 Tab 下方。移动页头保持高于 Tab，让搜索记录下拉框能覆盖导航。
+移动端 24h 热门条由首页 `Home.vue` 在横幅与公告之间渲染，随正文滚动到吸顶 Tab 下方。移动页头保持高于 Tab，让搜索下拉面板能覆盖导航。
+
+`header-search.vue` 在空搜索框聚焦时独立请求词云，按 `value` 数值降序取前 5 个不同的热词，5 分钟内复用。热门搜索和最近 5 条本地记录均可点击直接搜索，清空只影响本地记录。移动端面板以 `.header-primary` 为定位容器。
 
 共享职责继续拆分为 `header-search.vue`、`hot-meme-ticker.vue`、`header-submission-entry.vue`、`header-message-entry.vue`、`header-support-entry.vue`、`header-business-entry.vue` 和 `ThemeSwitcher.vue`。赞赏入口用受控的 `el-popover`，直接以闪电按钮定位提示气泡。投稿入口只调用全局投稿弹窗 store；主题入口通过 `themeStore` 切换浅色、深色或跟随系统模式；其余组件负责各自的请求、弹窗状态和定时器清理，双端 Header 只决定排列方式。
 
@@ -669,7 +671,7 @@ App.vue
 
 `MainLayout.vue` + `DesktopSidebar`：
 
-- `MainLayout` 为 `DesktopHeader` 设置 sticky 吸顶，Header 自身只维护尺寸和内部排版，1400px 及以下允许操作区换行。
+- `MainLayout` 为 `DesktopHeader` 设置 sticky 吸顶。桌面页头保持单行，宽度不足时先缩短热门轮播，再让上传照片至用户入口的 `.header-actions` 横向滚动。该区域隐藏滚动条，支持触控板和鼠标滚轮。搜索框和投稿按钮留在滚动区外，避免裁切搜索面板。
 - `DesktopSidebar` 仅在桌面端挂载，左侧 `el-menu` 使用 `MainLayout` 的 ResizeObserver 测得的 Header 高度作为 sticky 偏移，从页面开始滚动时便保持固定。
 - `.main-content` 是横向 flex。
 - `.content` 占剩余空间。

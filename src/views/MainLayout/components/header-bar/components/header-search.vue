@@ -1,41 +1,35 @@
 <template>
-    <div class="header-search">
+    <div class="header-search" @focusout="handleFocusOut" @keydown.esc="handleEscape">
         <div class="header-search-box" :class="{ 'is-focused': isFocused }">
-            <input ref="inputRef" v-model="enteringSearchKey" class="header-search-input" type="search" inputmode="search" enterkeyhint="search" placeholder="输入以搜索烂梗..." @focus="isFocused = true" @blur="isFocused = false" @keyup.enter="handleSearchMemeOnEnter" @keydown.esc="handleEscape" />
+            <input ref="inputRef" v-model="enteringSearchKey" class="header-search-input" type="search" inputmode="search" enterkeyhint="search" placeholder="输入以搜索烂梗..." aria-label="搜索烂梗" @focus="isFocused = true" @keyup.enter.prevent.stop="handleSearchMeme()" />
             <button v-if="enteringSearchKey" type="button" class="header-search-icon header-search-clear" aria-label="清空搜索内容" @mousedown.prevent @click="clearSearchKey">
                 <X :size="14" />
             </button>
-            <button type="button" class="header-search-icon header-search-submit" aria-label="搜索" @click="handleSearchMeme">
+            <button type="button" class="header-search-icon header-search-submit" aria-label="搜索" @click="handleSearchMeme()">
                 <Search :size="15" />
             </button>
         </div>
 
         <transition name="history-fade">
-            <div v-if="showHistoryPanel" class="search-history-panel" @mousedown.prevent>
-                <div class="search-history-header">
-                    <span>搜索记录</span>
-                    <button type="button" class="search-history-clear" @click="clearSearchHistory">
-                        <Trash2 :size="12" />
-                        清空记录
-                    </button>
-                </div>
-                <ul class="search-history-list">
-                    <li v-for="item in searchHistory" :key="item">
-                        <button type="button" class="search-history-item" @click="searchByHistory(item)">
-                            <Clock :size="13" class="search-history-clock" />
-                            <span class="search-history-text">{{ item }}</span>
-                        </button>
-                    </li>
-                </ul>
+            <div v-if="showSuggestions && searchGroups.length" class="search-panel" @mousedown.prevent>
+                <section v-for="group in searchGroups" :key="group.title" class="search-group" :class="{ hot: group.hot }">
+                    <div class="search-group-title">
+                        <component :is="group.hot ? Flame : Clock" :size="13" aria-hidden="true" />
+                        {{ group.title }}
+                        <el-button v-if="!group.hot" link type="info" size="small" :icon="Trash2" aria-label="清空搜索记录" @click="clearSearchHistory">清空</el-button>
+                    </div>
+                    <button v-for="word in group.words" :key="word" type="button" class="search-tag" :title="word" @click="handleSearchMeme(word)">{{ word }}</button>
+                </section>
             </div>
         </transition>
     </div>
 </template>
 
 <script setup lang="ts">
-import { Clock, X, Trash2, Search } from '@lucide/vue';
+import httpInstance from '@/apis/httpInstance';
+import { Clock, Flame, X, Trash2, Search } from '@lucide/vue';
 import { ElMessage } from 'element-plus';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 const SEARCH_QUERY_KEY = 'search';
@@ -47,8 +41,33 @@ const inputRef = ref<HTMLInputElement | null>(null);
 const route = useRoute();
 const router = useRouter();
 const searchHistory = ref<string[]>(loadSearchHistory());
+const hotSearches = ref<string[]>([]);
+const showSuggestions = computed(() => isFocused.value && !enteringSearchKey.value.trim());
+const searchGroups = computed(() =>
+    [
+        { title: '热门搜索', hot: true, words: hotSearches.value },
+        { title: '搜索记录', hot: false, words: searchHistory.value },
+    ].filter((group) => group.words.length)
+);
 
-const showHistoryPanel = computed(() => isFocused.value && searchHistory.value.length > 0);
+let nextRefresh = 0;
+watch(showSuggestions, async (visible) => {
+    if (!visible || Date.now() < nextRefresh) return;
+    nextRefresh = Date.now() + 5 * 60 * 1000;
+    try {
+        const res = await httpInstance.get('/machine/WordCloud');
+        const words = Array.isArray(res) ? res : res.data;
+        if (!Array.isArray(words)) return;
+
+        const ranked = words
+            .map((word) => ({ name: typeof word?.name === 'string' ? word.name.trim() : '', value: Number(word?.value) }))
+            .filter(({ name, value }) => name && Number.isFinite(value) && value > 0)
+            .sort((a, b) => b.value - a.value);
+        hotSearches.value = [...new Set(ranked.map((word) => word.name))].slice(0, 5);
+    } catch {
+        nextRefresh = 0;
+    }
+});
 
 function loadSearchHistory(): string[] {
     try {
@@ -74,6 +93,7 @@ function saveSearchHistory(searchKey: string) {
 
 function clearSearchHistory() {
     searchHistory.value = [];
+    inputRef.value?.focus();
     try {
         localStorage.removeItem(SEARCH_HISTORY_STORAGE_KEY);
     } catch {
@@ -81,14 +101,17 @@ function clearSearchHistory() {
     }
 }
 
-function handleSearchMeme() {
-    const nextSearchKey = enteringSearchKey.value.trim();
+function handleSearchMeme(searchKey = enteringSearchKey.value) {
+    const nextSearchKey = searchKey.trim();
     if (nextSearchKey === '') {
         ElMessage.warning('请输入搜索内容');
         inputRef.value?.focus();
         return;
     }
 
+    enteringSearchKey.value = nextSearchKey;
+    isFocused.value = false;
+    inputRef.value?.blur();
     saveSearchHistory(nextSearchKey);
     void router.push({
         query: {
@@ -98,17 +121,9 @@ function handleSearchMeme() {
     });
 }
 
-function handleSearchMemeOnEnter(event: KeyboardEvent) {
-    event.preventDefault();
-    event.stopPropagation();
-    handleSearchMeme();
-    (event.target as HTMLInputElement)?.blur();
-}
-
-function searchByHistory(searchKey: string) {
-    enteringSearchKey.value = searchKey;
-    handleSearchMeme();
-    inputRef.value?.blur();
+function handleFocusOut(event: FocusEvent) {
+    const container = event.currentTarget as HTMLElement;
+    if (!container.contains(event.relatedTarget as Node | null)) isFocused.value = false;
 }
 
 function clearSearchKey() {
@@ -118,13 +133,12 @@ function clearSearchKey() {
 
 function handleEscape(event: KeyboardEvent) {
     event.preventDefault();
-    inputRef.value?.blur();
+    (event.target as HTMLElement).blur();
 }
 </script>
 
 <style scoped lang="scss">
 .header-search {
-    width: 100%;
     position: relative;
 }
 
@@ -193,10 +207,10 @@ function handleEscape(event: KeyboardEvent) {
     }
 }
 
-.search-history-panel {
-    width: 100%;
-    min-width: 160px;
-    overflow: hidden;
+.search-panel {
+    width: 300px;
+    max-height: 50dvh;
+    overflow-y: auto;
     position: absolute;
     top: calc(100% + 4px);
     left: 0;
@@ -207,71 +221,65 @@ function handleEscape(event: KeyboardEvent) {
     box-shadow: var(--el-box-shadow-light);
 }
 
-.search-history-header {
+.search-group {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 6px 10px;
-    border-bottom: 1px solid var(--el-border-color-lighter);
-    color: var(--el-text-color-secondary);
-    font-size: 12px;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+
+    & + & {
+        border-top: 1px solid var(--el-border-color-lighter);
+    }
 }
 
-.search-history-clear {
-    display: flex;
+.search-group-title {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
     gap: 4px;
+    color: var(--el-text-color-regular);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 20px;
+}
+
+.search-tag {
+    max-width: 100%;
+    height: 24px;
+    padding: 0 7px;
     border: 0;
-    background: transparent;
-    color: var(--el-text-color-secondary);
+    border-radius: 6px;
+    background: var(--el-fill-color-light);
+    color: var(--el-text-color-primary);
     font-size: 12px;
     cursor: pointer;
-    transition: color 0.2s;
-
-    &:hover {
-        color: var(--el-color-danger);
-    }
-}
-
-.search-history-list {
-    margin: 0;
-    padding: 4px 0;
-    list-style: none;
-    max-height: 200px;
-    overflow-y: auto;
-}
-
-.search-history-item {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 6px 10px;
-    border: 0;
-    background: transparent;
-    color: var(--el-text-color-primary);
-    font-size: 13px;
-    text-align: left;
-    cursor: pointer;
-    transition:
-        color 0.2s,
-        background-color 0.2s;
-
-    &:hover {
-        background: var(--el-fill-color-light);
-        color: var(--el-color-primary);
-    }
-}
-
-.search-history-clock {
-    flex-shrink: 0;
-    color: var(--el-text-color-secondary);
-}
-
-.search-history-text {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+
+    &:hover {
+        box-shadow: inset 0 0 0 1px currentColor;
+    }
+}
+
+.hot .search-tag {
+    background: var(--el-color-danger-light-9);
+    color: var(--el-color-danger-dark-2);
+}
+
+@media (max-width: 768px) {
+    .header-search {
+        position: static;
+    }
+
+    .search-panel {
+        width: 100%;
+    }
+
+    .search-tag {
+        height: 28px;
+    }
 }
 
 .history-fade-enter-active,

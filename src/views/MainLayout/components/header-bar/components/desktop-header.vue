@@ -5,22 +5,22 @@
             <p class="header-title">斗鱼玩机器烂梗库</p>
         </a>
 
-        <div class="header-actions">
-            <HotMemeTicker />
+        <HotMemeTicker class="header-ticker" />
 
-            <HeaderSearch class="search-entry" />
+        <HeaderSearch class="search-entry" />
 
-            <HeaderSubmissionEntry v-slot="{ open }">
-                <button class="submit-entry" type="button" @click="open">投稿</button>
-            </HeaderSubmissionEntry>
+        <HeaderSubmissionEntry v-slot="{ open }">
+            <button class="submit-entry" type="button" @click="open">投稿</button>
+        </HeaderSubmissionEntry>
 
+        <div class="header-actions" role="group" aria-label="快捷操作" tabindex="0" @wheel="scrollActions">
             <el-button class="complaint-button" type="primary" @click="complaintButton">
                 上传照片
                 <br />
                 建议/提交BUG
             </el-button>
 
-            <HeaderBusinessEntry>
+            <HeaderBusinessEntry popper-class="header-business-hint">
                 <img src="@/assets/imgs/mail.png" alt="heihei" class="icon-container icon-img" />
             </HeaderBusinessEntry>
 
@@ -65,6 +65,18 @@ import ThemeSwitcher from '@/components/ThemeSwitcher.vue';
 function complaintButton() {
     window.open('https://www.wjx.cn/vm/rQUgnS0.aspx#');
 }
+
+function scrollActions(event: WheelEvent) {
+    if (event.ctrlKey || event.shiftKey || event.deltaX || !event.deltaY) return;
+
+    const actions = event.currentTarget as HTMLElement;
+    if (actions.scrollWidth <= actions.clientWidth) return;
+
+    const before = actions.scrollLeft;
+    const distance = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY : Math.sign(event.deltaY) * 48;
+    actions.scrollLeft += distance;
+    if (actions.scrollLeft !== before) event.preventDefault();
+}
 </script>
 
 <style scoped lang="scss">
@@ -73,7 +85,6 @@ function complaintButton() {
     height: 55px;
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     backdrop-filter: saturate(100%) blur(4px);
 
@@ -83,10 +94,12 @@ function complaintButton() {
 }
 
 .logo-link {
+    flex: none;
     height: 100%;
     display: flex;
     align-items: center;
     margin-left: 10px;
+    margin-right: auto;
 }
 
 .logo-img {
@@ -97,27 +110,46 @@ function complaintButton() {
 
 .header-title {
     width: 250px;
+    white-space: nowrap;
     color: var(--header-title-color, #ff552e);
     font-size: 30px;
 }
 
+.header-ticker {
+    flex: 1 0 140px;
+    max-width: 326px;
+}
+
 .header-actions {
+    min-width: 0;
     height: 100%;
     display: flex;
     align-items: center;
-    position: relative;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+
+    > :deep(*) {
+        flex: none;
+    }
 }
 
 .search-entry {
+    flex: none;
     width: 180px;
-    margin-right: 20px;
+    margin-right: 10px;
 }
 
 .submit-entry {
+    flex: none;
     align-self: flex-start;
     min-width: 70px;
     height: 52px;
-    margin-right: 10px;
     border: 0;
     border-radius: 0 0 10px 10px;
     background: #fb7299;
@@ -171,7 +203,6 @@ html.dark .message-icon img {
 }
 
 .user-message {
-    height: 32px;
     margin-right: 15px;
     position: relative;
     cursor: pointer;
@@ -183,6 +214,7 @@ html.dark .message-icon img {
     align-items: center;
     color: #e3d5b8ff;
     font-size: 12px;
+    line-height: 1;
 
     img {
         height: 28px;
@@ -213,26 +245,22 @@ html.dark .message-icon img {
     display: flex;
     align-items: center;
 }
+
+@media (width > 768px) {
+    // 入口滑出可见区域时，隐藏挂在 body 上的自动提示。
+    :global(.header-business-hint[data-popper-reference-hidden='true']),
+    :global(.header-support-hint[data-popper-reference-hidden='true']) {
+        visibility: hidden;
+    }
+}
+
 @media (max-width: 1400px) {
     .header {
-        flex-wrap: wrap;
-        height: auto;
-        gap: 4px;
-        padding-bottom: 6px;
-    }
-    .header-actions {
-        width: 100%;
-        flex-wrap: wrap;
         gap: 8px;
-        padding: 0 10px;
     }
     .header-title {
         width: auto;
-        font-size: 24px;
-    }
-    .header-actions :deep(.hot-meme-ticker) {
-        flex: 1;
-        min-width: 140px;
+        font-size: clamp(20px, 2.2vw, 24px);
     }
     .search-entry {
         width: 150px;
@@ -241,7 +269,6 @@ html.dark .message-icon img {
     .submit-entry {
         min-width: 50px;
         height: 36px;
-        margin-right: 0;
         border-radius: 4px;
         align-self: center;
     }
