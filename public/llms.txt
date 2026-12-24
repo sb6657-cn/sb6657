@@ -1,0 +1,23 @@
+# sb6657.cn
+
+> 玩机器 6657 直播间弹幕烂梗收集与社区互动网站。
+
+## Public pages
+
+- [首页](https://sb6657.cn/): 最新投稿、社区入口和站点功能导航。
+- [全部烂梗](https://sb6657.cn/memes/AllBarrage/): 浏览和搜索收集的弹幕烂梗。
+- [烂度热榜](https://sb6657.cn/stale/): 社区烂梗评分和排行。
+- [实时热度墙](https://sb6657.cn/hotwall/): 近期热门烂梗动态。
+- [烂梗擂台](https://sb6657.cn/arena/): 烂梗对决与社区投票。
+- [烂梗生命周期](https://sb6657.cn/lifecycle/): 烂梗阶段变化与分类。
+- [CS2 赛事烂梗库](https://sb6657.cn/matchLib/): 比赛相关弹幕烂梗。
+- [年度 TOP20](https://sb6657.cn/memeTop20/): 历年社区评选榜单。
+- [更新日志](https://sb6657.cn/update/): 网站功能和版本更新记录。
+- [斗鱼脚本说明](https://sb6657.cn/Tampermonkey/): 玩机器直播间烂梗辅助脚本。
+- [小游戏](https://sb6657.cn/games/%E6%B5%81%E5%BF%83%E8%A5%BF%E7%93%9C.html): 流心西瓜合成小游戏。
+
+## Canonical site
+
+- https://sb6657.cn/
+- https://sb6657.cn/robots.txt
+- https://sb6657.cn/sitemap.xml

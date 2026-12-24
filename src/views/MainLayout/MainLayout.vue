@@ -61,6 +61,8 @@ const OniValue = computed(() => guiBinStore.Oni);
 
 const socket = ref();
 onMounted(() => {
+    document.documentElement.dataset.appReady = 'true';
+    document.querySelector<HTMLElement>('#seo-fallback')?.setAttribute('hidden', '');
     /**
      * ================================================================
      * 首屏加载完之后去除loading页

@@ -55,8 +55,8 @@ jobs:
       - name: 打包项目
         run: pnpm run build
 
-      - name: 检查打包输出
-        run: ls -la ./dist  # 如果输出目录是 dist，可以用此步骤确认打包文件
+      - name: 验证 SEO 页面与 sitemap 产物
+        run: pnpm run verify:seo
 
       # 放在构建完成之后再生成令牌，
       # 尽量减少临时令牌的有效时间窗口。
@@ -108,8 +108,10 @@ jobs:
             git fetch --depth=1 origin main
             git reset --hard FETCH_HEAD
 
-            # 每次都在最新发布提交上替换网站 assets，其余目录沿用增量覆盖。
+            # Replace generated assets but retain legacy site directories and independently published scripts.
             rm -rf -- assets/
+            rm -f -- home.html memes/AllBarrage.html stale.html hotwall.html arena.html \
+              lifecycle.html matchLib.html matchPrediction.html update.html memeTop20.html Tampermonkey.html
             cp -a ../dist/. .
             git add -A
 

@@ -5,20 +5,93 @@
     <meta charset="UTF-8">
     <link rel="icon" href="/favicon.ico">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>玩机器烂梗收集</title>
+    <!-- SEO_META_START --><!-- SEO_META --><!-- SEO_META_END -->
+    <script>
+        document.documentElement.classList.add('js-enabled');
+        window.setTimeout(function () {
+            if (!document.documentElement.dataset.appReady) {
+                document.getElementById('global-loading')?.remove();
+            }
+        }, 6000);
+    </script>
     <style>
         #global-loading {
+            display: none;
             position: fixed;
             height: 100%;
             width: 100%;
             z-index: 9999;
             background-color: #fff;
             transition: opacity 0.5s ease;
-            display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
             gap: 20px;
+        }
+
+        html.js-enabled #global-loading {
+            display: flex;
+        }
+
+        .seo-fallback {
+            max-width: 960px;
+            margin: 24px auto;
+            padding: 0 16px;
+            color: #252a34;
+            font-family: system-ui, sans-serif;
+            line-height: 1.6;
+        }
+
+        .seo-fallback h1 {
+            margin: 0 0 8px;
+            font-size: 24px;
+        }
+
+        .seo-fallback p {
+            margin: 0 0 12px;
+        }
+
+        .seo-content {
+            max-width: 760px;
+        }
+
+        .seo-content section {
+            margin: 18px 0;
+        }
+
+        .seo-content h2 {
+            margin: 0 0 6px;
+            font-size: 18px;
+        }
+
+        .seo-content ul {
+            margin: 8px 0 0;
+            padding-left: 22px;
+        }
+
+        .seo-content ol {
+            margin: 8px 0 0;
+            padding-left: 24px;
+        }
+
+        .seo-content li {
+            margin: 4px 0;
+        }
+
+        .seo-metric,
+        .seo-snapshot-note {
+            color: #667085;
+            font-size: 13px;
+        }
+
+        .seo-fallback nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 16px;
+        }
+
+        .seo-fallback[hidden] {
+            display: none;
         }
 
         #global-loading.fade-out {
@@ -109,6 +182,7 @@
 </head>
 
 <body>
+    <!-- SEO_FALLBACK -->
     <div id="global-loading">
         <div id="loading-img-container"></div>
         <div class="loading-text">加载中<span class="dots"></span></div>

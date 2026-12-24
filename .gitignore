@@ -34,5 +34,7 @@ coverage
 
 *.tsbuildinfo
 
-# Offline build and generation scripts
-scripts/
+# SEO build and verification scripts
+scripts/*
+!scripts/generate-seo-pages.mjs
+!scripts/verify-seo-build.mjs

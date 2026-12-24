@@ -1,5 +1,6 @@
 <template>
     <div class="home">
+        <h1 class="home-seo-heading">sb6657 玩机器烂梗收集站</h1>
         <AnnualHotList v-if="isMobile && showAnnualHotList" class="mobile-annual-hot-list" />
         <div class="boom">
             <img src="https://sb6657oss.wishao.fun/6657boom.webp" alt="6657boom" class="boom6657" />
@@ -104,6 +105,16 @@ onBeforeUnmount(() => {
         }
     }
 }
+
+.home-seo-heading {
+    align-self: flex-start;
+    margin: 8px 0 0;
+    color: var(--body-color);
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.35;
+}
+
 .mobile-annual-hot-list {
     display: none;
 }

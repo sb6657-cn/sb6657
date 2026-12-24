@@ -1,11 +1,12 @@
 {
   "name": "sb6657.cn",
-  "version": "3.16.16+20261214",
+  "version": "3.16.17+20261223",
   "private": true,
   "packageManager": "pnpm@11.3.0",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node scripts/generate-seo-pages.mjs",
+    "verify:seo": "node scripts/verify-seo-build.mjs",
     "preview": "vite preview",
     "lint": "eslint \"src/**/*.{ts,tsx,js,jsx,vue}\"",
     "lint:fix": "eslint \"src/**/*.{ts,tsx,js,jsx,vue}\" --fix",

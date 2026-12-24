@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://sb6657.cn/sitemap.xml
