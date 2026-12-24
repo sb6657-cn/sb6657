@@ -21,7 +21,6 @@ async function copy(text: string) {
     <ol v-else class="gallery">
         <li v-for="(item, i) in winners" :key="item.awards">
             <h3>
-                <span>{{ String(i + 1).padStart(2, '0') }}</span>
                 {{ item.awards?.replace(/^年度/, '') }}
             </h3>
             <div class="quote">
@@ -48,33 +47,31 @@ async function copy(text: string) {
 }
 li {
     display: grid;
-    grid-template-columns: 195px 1fr 85px 62px;
+    grid-template-columns: 148px minmax(0, 1fr) 78px 60px;
     align-items: center;
     gap: 24px;
-    padding: 27px 6px;
-    border-bottom: 1px dashed #ffffff38;
+    padding: 18px 14px;
+    border-bottom: 1px solid var(--edge);
+}
+li:nth-child(odd) {
+    background: #1b2939;
 }
 li:hover {
-    background: #ffffff04;
+    background: #24364b;
 }
 h3 {
     display: flex;
     align-items: center;
     gap: 14px;
     margin: 0;
-    font-size: 18px;
-    color: #ffd452;
-}
-span {
-    font: italic 900 29px Arial;
-    color: transparent;
-    -webkit-text-stroke: 1px #ffd452;
+    font-size: 16px;
+    color: #ffc28f;
 }
 .quote {
     min-width: 0;
 }
 p {
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1.65;
     margin: 0;
     white-space: pre-wrap;
@@ -90,12 +87,12 @@ small {
     color: #bbb;
 }
 b {
-    font: italic bold 24px Arial;
-    color: #fff3d6;
+    font: bold 19px monospace;
+    color: #fff;
 }
 button {
     background: transparent;
-    color: #f9cf67;
+    color: #ffb77b;
     border: none;
     padding: 7px 0;
 }
@@ -115,7 +112,7 @@ button:hover {
     li {
         grid-template-columns: 1fr auto auto;
         gap: 10px 14px;
-        padding: 19px 0;
+        padding: 14px 10px;
     }
     .quote {
         grid-row: 2;
@@ -128,7 +125,6 @@ button:hover {
     h3 {
         gap: 8px;
     }
-    span,
     b {
         font-size: 20px;
     }

@@ -92,14 +92,18 @@ const { year, phase } = useAwardsSeason();
     margin-top: 12px;
     padding: 14px 12px;
     border-radius: 8px;
-    background: linear-gradient(110deg, #151517, #48351a);
-    color: #ffdf98;
+    background: #1b2b3e;
+    border-left: 4px solid #f29357;
+    color: #fff;
+    span {
+        color: #ffc18d;
+    }
     font-size: 14px;
     text-decoration: none;
     flex-wrap: wrap;
     &:hover,
     &:focus-visible {
-        box-shadow: inset 0 0 0 1px #e5b358;
+        box-shadow: inset 0 0 0 1px #f29357;
     }
 }
 

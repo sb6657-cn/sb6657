@@ -3,7 +3,12 @@
         {
             "barrageId": 8300,
             "barrage": "@karrigan:也许🐶💩才刚刚黏住",
-            "weightedScore": 91.2055075
+            "weightedScore": 91.2055075,
+            "breakdown": [
+                { "label": "投票分", "score": 100, "weight": 75 },
+                { "label": "复制分", "score": 65.4335, "weight": 15 },
+                { "label": "投稿时间分", "score": 63.90488, "weight": 10 }
+            ]
         },
         {
             "barrageId": 15256,

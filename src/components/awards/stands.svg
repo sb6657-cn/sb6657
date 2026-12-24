@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 154" shape-rendering="crispEdges">
+  <defs>
+    <g id="fan">
+      <path fill="#111822" d="M1 3h3V0h8v3h3v9h-2v2h4v12H-1V14h4v-2H1z"/>
+      <path fill="currentColor" d="M3 4h10v7H3zM1 16h14v8H1z"/>
+      <path fill="#172231" d="M5 6h2v3H5zm5 0h2v3h-2zM6 16h4v2H6z"/>
+    </g>
+  </defs>
+  <path fill="#263c56" d="M0 150 144 72h122L408 0h102v154H0z"/>
+  <path fill="#385470" d="M55 154 205 65H316L465 0h45v154z"/>
+  <path fill="#151f2d" d="M0 144 148 85h362v70H0z"/>
+  <path stroke="#7194b2" stroke-width="3" stroke-dasharray="8 6" d="M127 77h384M255 50h256"/>
+  <g opacity="0.44">
+    <use href="#fan" x="3" y="90" color="#72bead"/>
+    <use href="#fan" x="18" y="89" color="#bbb6f0"/>
+    <use href="#fan" x="34" y="95" color="#96c2fe"/>
+    <use href="#fan" x="49" y="91" color="#72bead"/>
+    <use href="#fan" x="64" y="93" color="#bbb6f0"/>
+    <use href="#fan" x="80" y="92" color="#f89a63"/>
+    <use href="#fan" x="98" y="94" color="#72bead"/>
+    <use href="#fan" x="113" y="91" color="#f89a63"/>
+    <use href="#fan" x="131" y="89" color="#bbb6f0"/>
+    <use href="#fan" x="146" y="92" color="#e78892"/>
+    <use href="#fan" x="162" y="91" color="#72bead"/>
+    <use href="#fan" x="178" y="93" color="#e78892"/>
+    <use href="#fan" x="192" y="89" color="#e78892"/>
+    <use href="#fan" x="209" y="89" color="#96c2fe"/>
+    <use href="#fan" x="226" y="92" color="#fff0c3"/>
+    <use href="#fan" x="240" y="90" color="#bbb6f0"/>
+    <use href="#fan" x="258" y="91" color="#bbb6f0"/>
+    <use href="#fan" x="272" y="95" color="#f89a63"/>
+    <use href="#fan" x="291" y="90" color="#e78892"/>
+    <use href="#fan" x="305" y="96" color="#f89a63"/>
+    <use href="#fan" x="322" y="96" color="#96c2fe"/>
+    <use href="#fan" x="336" y="93" color="#72bead"/>
+    <use href="#fan" x="354" y="96" color="#96c2fe"/>
+    <use href="#fan" x="370" y="91" color="#96c2fe"/>
+    <use href="#fan" x="385" y="92" color="#f89a63"/>
+    <use href="#fan" x="402" y="96" color="#fff0c3"/>
+    <use href="#fan" x="417" y="89" color="#f89a63"/>
+    <use href="#fan" x="435" y="96" color="#72bead"/>
+    <use href="#fan" x="449" y="89" color="#e78892"/>
+    <use href="#fan" x="464" y="95" color="#72bead"/>
+    <use href="#fan" x="481" y="91" color="#72bead"/>
+    <use href="#fan" x="496" y="89" color="#e78892"/>
+  </g>
+  <g opacity="0.67">
+    <use href="#fan" x="3" y="114" color="#fff0c3"/>
+    <use href="#fan" x="18" y="108" color="#72bead"/>
+    <use href="#fan" x="33" y="111" color="#bbb6f0"/>
+    <use href="#fan" x="51" y="113" color="#96c2fe"/>
+    <use href="#fan" x="66" y="111" color="#72bead"/>
+    <use href="#fan" x="83" y="111" color="#e78892"/>
+    <use href="#fan" x="98" y="111" color="#f89a63"/>
+    <use href="#fan" x="114" y="114" color="#f89a63"/>
+    <use href="#fan" x="130" y="112" color="#fff0c3"/>
+    <use href="#fan" x="144" y="109" color="#bbb6f0"/>
+    <use href="#fan" x="160" y="108" color="#e78892"/>
+    <use href="#fan" x="179" y="114" color="#72bead"/>
+    <use href="#fan" x="193" y="108" color="#96c2fe"/>
+    <use href="#fan" x="209" y="113" color="#bbb6f0"/>
+    <use href="#fan" x="227" y="114" color="#e78892"/>
+    <use href="#fan" x="240" y="114" color="#fff0c3"/>
+    <use href="#fan" x="259" y="114" color="#96c2fe"/>
+    <use href="#fan" x="273" y="114" color="#f89a63"/>
+    <use href="#fan" x="290" y="108" color="#96c2fe"/>
+    <use href="#fan" x="307" y="114" color="#fff0c3"/>
+    <use href="#fan" x="320" y="109" color="#72bead"/>
+    <use href="#fan" x="336" y="114" color="#e78892"/>
+    <use href="#fan" x="355" y="109" color="#e78892"/>
+    <use href="#fan" x="369" y="114" color="#f89a63"/>
+    <use href="#fan" x="387" y="109" color="#fff0c3"/>
+    <use href="#fan" x="401" y="110" color="#72bead"/>
+    <use href="#fan" x="417" y="111" color="#f89a63"/>
+    <use href="#fan" x="435" y="115" color="#bbb6f0"/>
+    <use href="#fan" x="450" y="110" color="#72bead"/>
+    <use href="#fan" x="465" y="115" color="#e78892"/>
+    <use href="#fan" x="480" y="112" color="#bbb6f0"/>
+    <use href="#fan" x="499" y="115" color="#fff0c3"/>
+  </g>
+  <g opacity="1">
+    <use href="#fan" x="3" y="134" color="#e78892"/>
+    <use href="#fan" x="16" y="127" color="#f89a63"/>
+    <use href="#fan" x="33" y="131" color="#bbb6f0"/>
+    <use href="#fan" x="49" y="132" color="#f89a63"/>
+    <use href="#fan" x="67" y="131" color="#fff0c3"/>
+    <use href="#fan" x="82" y="129" color="#72bead"/>
+    <use href="#fan" x="99" y="129" color="#72bead"/>
+    <use href="#fan" x="114" y="132" color="#72bead"/>
+    <use href="#fan" x="128" y="132" color="#72bead"/>
+    <use href="#fan" x="146" y="131" color="#f89a63"/>
+    <use href="#fan" x="161" y="129" color="#bbb6f0"/>
+    <use href="#fan" x="178" y="132" color="#fff0c3"/>
+    <use href="#fan" x="193" y="132" color="#72bead"/>
+    <use href="#fan" x="211" y="131" color="#e78892"/>
+    <use href="#fan" x="227" y="133" color="#f89a63"/>
+    <use href="#fan" x="242" y="127" color="#96c2fe"/>
+    <use href="#fan" x="259" y="133" color="#96c2fe"/>
+    <use href="#fan" x="273" y="132" color="#bbb6f0"/>
+    <use href="#fan" x="289" y="131" color="#bbb6f0"/>
+    <use href="#fan" x="307" y="134" color="#f89a63"/>
+    <use href="#fan" x="320" y="130" color="#72bead"/>
+    <use href="#fan" x="337" y="132" color="#bbb6f0"/>
+    <use href="#fan" x="353" y="128" color="#f89a63"/>
+    <use href="#fan" x="369" y="132" color="#72bead"/>
+    <use href="#fan" x="386" y="130" color="#72bead"/>
+    <use href="#fan" x="401" y="131" color="#e78892"/>
+    <use href="#fan" x="419" y="127" color="#96c2fe"/>
+    <use href="#fan" x="435" y="132" color="#bbb6f0"/>
+    <use href="#fan" x="448" y="130" color="#bbb6f0"/>
+    <use href="#fan" x="467" y="133" color="#f89a63"/>
+    <use href="#fan" x="481" y="128" color="#e78892"/>
+    <use href="#fan" x="497" y="129" color="#72bead"/>
+  </g>
+  <g transform="translate(113 48) rotate(-6)">
+    <path stroke="#e5d6bd" stroke-width="4" d="M6 30v24m74-24v19"/>
+    <path fill="#ffb472" stroke="#101b28" stroke-width="4" d="M0 0h88v34H0z"/>
+    <path fill="none" stroke="#101b28" stroke-width="4" d="M21 8H9v18h12v-9H9m31-9H28v18h12v-9H28m20 9h12v-9H48V8h12m7 0h13l-8 19"/>
+  </g>
+  <path fill="#f2efe3" d="M222 66h6v26h-6zm12-9h6v33h-6zm12 5h6v29h-6z"/>
+  <path fill="#ff9759" d="M222 66h6v17h-6zm12-9h6v23h-6zm12 5h6v20h-6z"/>
+</svg>

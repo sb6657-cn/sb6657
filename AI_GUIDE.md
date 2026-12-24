@@ -168,7 +168,7 @@ export const WS_SERVER_ADDRESS = SERVER_ADDRESS.replace(/^http/, 'ws');
 
 ### 年度 TOP20
 
-首页公告在活动期链接到 /awards（Awards.vue），不再挂载浮动评选。专题页隐藏西瓜悬浮入口和赞赏气泡，避免遮挡投票。北京时间 12 月 1 日起提名和复选复用 AnnualHotList，12 月 24 日 08:00 进入终选，次年 1 月 1 日至 15 日展示 Top20List 和 AwardsList。终选沿用年度奖项键和 pickCnt-stage3 本机记录，服务端返回 600 且 lst=0 时以票尽处理。历届榜单仍走 /memeTop20。开发环境终选期间默认用 2025 第三阶段 Excel 的 A2:F21、H11:J30 和 H34:K39 预览揭晓（results2025.json，沿用公布分数），综合榜与单项奖分栏，正式综合榜不把 pickCnt 当作分数，直接打开 /awards?preview=vote 可查看正常投票页。生产环境不启用模拟。
+首页公告在活动期链接到 /awards（Awards.vue），不再挂载浮动评选。专题页隐藏西瓜悬浮入口和赞赏气泡，避免遮挡投票。北京时间 12 月 1 日起提名和复选复用 AnnualHotList，12 月 24 日 08:00 进入终选，次年 1 月 1 日至 15 日展示 Top20List 和 AwardsList。终选沿用年度奖项键和 pickCnt-stage3 本机记录，服务端返回 600 且 lst=0 时以票尽处理。历届榜单仍走 /memeTop20。开发环境终选期间默认用 2025 第三阶段 Excel 的 A2:F21、H11:J30 和 H34:K39 预览揭晓（results2025.json，沿用公布分数），综合榜与单项奖分栏，冠军分项取 C2:E2，正式综合榜不把 pickCnt 当作分数。候选行的梗历史按需读取 DNA v6 关联节点，复制沿用两秒计数限制。投票成功后按年度奖项键附加 -barrage 保存原文，直接打开 /awards?preview=vote 可查看正常投票页。生产环境不启用模拟。
 
 
 | 方法 | 路径                          | 调用位置            | 用途                         |

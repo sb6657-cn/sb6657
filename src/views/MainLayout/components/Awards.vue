@@ -2,6 +2,9 @@
 import { computed, defineAsyncComponent, onUnmounted, ref, watch } from 'vue';
 import { ArrowLeft } from '@element-plus/icons-vue';
 import { ElMessage } from 'element-plus';
+import CandidateHistory from '@/components/awards/CandidateHistory.vue';
+import { createCountedCopy } from '@/utils/clipboard';
+import { copyCountPlus1, plus1Error } from '@/apis/setMeme';
 import PrizeGallery from '@/components/awards/PrizeGallery.vue';
 import httpInstance from '@/apis/httpInstance';
 import { awardsSeason, useAwardsSeason } from '@/composables/useAwardsSeason';
@@ -14,7 +17,7 @@ const ballot = ref(readBallot(year.value));
 const active = ref('');
 const expanded = ref(false);
 const search = ref('');
-const rows = ref<(Entry & { weightedScore?: number })[]>([]);
+const rows = ref<(Entry & { weightedScore?: number; breakdown?: { label: string; score: number; weight: number }[] })[]>([]);
 const showPrizes = ref(true);
 const winners = ref<Entry[]>([]);
 const filtered = computed(() => rows.value.filter((row) => row.barrage.toLowerCase().includes(search.value.trim().toLowerCase())));
@@ -80,6 +83,13 @@ watch(
     { immediate: true }
 );
 
+const historyEntry = ref<Entry>();
+const copy = createCountedCopy();
+async function copyCandidate(row: Entry) {
+    const id = entryId(row);
+    if (copy(row.barrage) && id && !(await copyCountPlus1('', String(id)))) plus1Error();
+}
+
 function choose(row: Entry) {
     choice.value = active.value;
     selected.value = row;
@@ -130,24 +140,23 @@ async function submit() {
         <AnnualHotList v-if="phase === 'early'" class="legacy" />
         <header v-else class="special">
             <div>
-                <div class="mast">斗鱼 6657 / {{ year }} 年终特刊</div>
-                <h1>年度烂梗大赏</h1>
-                <div class="stamp">{{ phase === 'vote' ? '终选进行中' : '玩小将票选' }}</div>
+                <div class="mast">斗鱼玩机器 · 6657</div>
+                <h1>{{ year }} 年度烂梗大赏</h1>
             </div>
             <img src="@/components/awards/commentator.svg" alt="" />
         </header>
         <p v-if="phase === 'closed'" class="notice">本届评选尚未开始，先去看看历届榜单吧。</p>
         <section v-if="phase === 'vote'" class="brief">
             <div class="deadline">
-                距终选截止
+                终选还剩
                 <strong>{{ countdown }}</strong>
             </div>
             <p>
                 <strong>一票两用</strong>
-                · 参照 2025 年评选，你的票既计入这个梗的 TOP20 综合评选，也计入你选的单项奖。
+                · 按去年规则，这票既算进 TOP20，也算进你选的单项奖。
             </p>
             <details>
-                <summary>评选规则与去年计分方式</summary>
+                <summary>怎么算分？</summary>
                 每人 6 票，每个奖项限投一次。选中烂梗和奖项后逐票确认，投完可查看票数。北京时间 1 月 1 日零点揭晓。
                 <p>2025 年综合分 = 投票得分 × 75% + 复制得分 × 15% + 投稿时间得分 × 10%。今年权重以最终公布为准。</p>
             </details>
@@ -162,15 +171,28 @@ async function submit() {
                 <div class="boards" role="group" aria-label="切换榜单">
                     <button :aria-pressed="showPrizes" @click="showPrizes = true">年度单项奖</button>
                     <button :aria-pressed="!showPrizes" @click="showPrizes = false">综合 TOP20</button>
-                    <small v-if="preview">本地预览 · 2025 年官方结果</small>
+                    <small v-if="preview">2025 结果预览</small>
                 </div>
                 <PrizeGallery v-if="showPrizes" :winners="winners" />
                 <template v-else>
                     <p v-if="!rows.length">榜单待公布</p>
                     <div class="podium">
                         <article v-for="(row, i) in rows.slice(0, 3)" :key="i">
-                            <strong>NO. 0{{ i + 1 }}</strong>
+                            <strong>第 {{ i + 1 }} 名</strong>
                             <p>{{ row.barrage }}</p>
+                            <div v-if="preview && i === 0 && row.breakdown" class="report">
+                                <div>
+                                    冠军成绩单
+                                    <span>编号 {{ row.barrageId }}</span>
+                                </div>
+                                <dl>
+                                    <div v-for="part in row.breakdown" :key="part.label">
+                                        <dt>{{ part.label }}</dt>
+                                        <dd>{{ part.score }}</dd>
+                                        <dd>权重 {{ part.weight }}%</dd>
+                                    </div>
+                                </dl>
+                            </div>
                             <small v-if="preview && row.weightedScore != null">综合分 {{ row.weightedScore.toFixed(2) }}</small>
                         </article>
                     </div>
@@ -197,20 +219,25 @@ async function submit() {
                         没找到这个梗
                         <button @click="search = ''">清空搜索</button>
                     </p>
-                    <div v-for="row in filtered" :key="entryId(row)" class="line">
+                    <div v-for="row in filtered" :key="entryId(row)" class="line candidate">
                         <small class="index">{{ String(rows.indexOf(row) + 1).padStart(2, '0') }}</small>
                         <p>{{ row.barrage }}</p>
+                        <div class="actions">
+                            <button @click="copyCandidate(row)">复制</button>
+                            <button @click="historyEntry = row">梗历史</button>
+                        </div>
                         <button v-if="ballot.left" @click="choose(row)">投票</button>
                         <small v-else-if="row.pickCnt != null">{{ row.pickCnt }} 票</small>
                     </div>
                 </div>
+                <CandidateHistory v-if="historyEntry" :entry="historyEntry" @close="historyEntry = undefined" />
                 <aside :class="{ expanded }">
                     <h2>我的选票 · 剩余 {{ ballot.left }} 票</h2>
                     <button class="toggle" :aria-expanded="expanded" @click="expanded = !expanded">{{ active || '我的选票' }} · 剩 {{ ballot.left }} 票 {{ expanded ? '▾' : '▴' }}</button>
                     <div class="slots">
-                        <small>{{ ballot.left ? '可先选奖，再挑梗。再点一次取消。' : '本轮已投完' }} · 本机记录</small>
+                        <small>{{ ballot.left ? '先挑奖或先挑梗都行' : '本轮已投完' }} · 本机记录</small>
                         <button
-                            v-for="slot in ballot.slots"
+                            v-for="(slot, index) in ballot.slots"
                             :key="slot.id"
                             :disabled="slot.used || !ballot.left"
                             :aria-pressed="active === slot.name"
@@ -218,8 +245,13 @@ async function submit() {
                                 active = active === slot.name ? '' : slot.name;
                                 expanded = false;
                             ">
-                            {{ slot.name }} {{ slot.used ? '✓ 已投' : active === slot.name ? '✓' : '' }}
-                            <span v-if="slot.text">{{ slot.text }}</span>
+                            <span class="stub">0{{ index + 1 }}</span>
+                            <span class="paper">
+                                <b>{{ slot.name }}</b>
+                                <span v-if="slot.used">{{ slot.text || '本机未保存原文' }}</span>
+                                <span v-else>{{ active === slot.name ? '去挑一条梗' : '待投' }}</span>
+                            </span>
+                            <i v-if="slot.used">已投</i>
                         </button>
                     </div>
                 </aside>

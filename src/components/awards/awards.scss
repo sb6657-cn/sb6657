@@ -1,11 +1,11 @@
 .awards {
-    --yellow: #ffd34c;
+    --accent: #ffab68;
     --edge: #ffffff21;
-    background: #111215;
-    color: #f4efe5;
+    background: #141d28;
+    color: #e9eff6;
     min-height: 75vh;
     padding: 0 5% 80px;
-    border-radius: 14px;
+    border-radius: 4px;
     font-size: 15px;
     overflow-wrap: anywhere;
     nav,
@@ -28,7 +28,7 @@
     }
     a,
     strong {
-        color: var(--yellow);
+        color: var(--accent);
     }
     a {
         text-decoration: none;
@@ -38,7 +38,7 @@
     }
     .brief {
         padding: 16px 0;
-        border-bottom: 1px dashed #ffffff50;
+        border-bottom: 1px solid var(--edge);
         margin-bottom: 16px;
         line-height: 1.7;
         p {
@@ -64,7 +64,7 @@
     small,
     details {
         font-size: 13px;
-        color: #bcb9b2;
+        color: #abbccf;
     }
     h2 {
         font-size: 20px;
@@ -88,7 +88,7 @@
         padding: 10px 16px;
         border: 1px solid var(--edge);
         font: inherit;
-        background: #222326;
+        background: #202f41;
         color: inherit;
     }
     input {
@@ -102,7 +102,7 @@
     .notice button,
     .slots button[aria-pressed='true'] {
         color: #19181b;
-        background: var(--yellow);
+        background: var(--accent);
         font-weight: bold;
     }
     button:enabled {
@@ -111,12 +111,15 @@
     .line button:hover,
     .slots button:enabled:hover {
         filter: brightness(1.16);
-        border-color: var(--yellow);
+        border-color: var(--accent);
     }
     .line {
-        padding: 21px 0;
+        padding: 14px 0;
         font-size: 17px;
-        border-top: 1px dashed #ffffff38;
+        border-top: 1px solid var(--edge);
+        &:hover {
+            background: #1b2939;
+        }
     }
     .line p {
         flex: 1;
@@ -131,15 +134,14 @@
     }
     .index,
     .line strong {
-        font: italic 900 25px Arial;
-        color: transparent;
-        -webkit-text-stroke: 1px var(--yellow);
+        font: bold 16px monospace;
+        color: #9eb4ce;
     }
     aside {
-        background: #191a1e;
+        background: #1b2838;
         border: 1px solid var(--edge);
         border-radius: 2px;
-        border-top: 4px solid var(--yellow);
+        border-top: 2px solid #6688ac;
         padding: 18px;
         position: sticky;
         top: calc(var(--layout-header-height) + 16px);
@@ -156,24 +158,126 @@
     }
     .slots {
         display: grid;
-        gap: 10px;
+        gap: 7px;
     }
     .slots button {
+        position: relative;
+        display: grid;
+        grid-template-columns: 36px minmax(0, 1fr);
+        align-items: stretch;
         text-align: left;
+        padding: 0;
         width: 100%;
+        color: #24201a;
+        background: #f6ecd9;
         font-size: 14px;
+        border: none;
+        border-radius: 1px;
+        mask:
+            radial-gradient(circle at 36px 0, transparent 4px, black 4.5px) top/100% 51% no-repeat,
+            radial-gradient(circle at 36px 100%, transparent 4px, black 4.5px) bottom/100% 51% no-repeat;
+        &:disabled {
+            background: #e7ddc3;
+            opacity: 1;
+        }
+        &[aria-pressed='true'] {
+            background: var(--accent);
+        }
     }
-    .slots button:disabled {
-        color: #c7c0b6;
+    .stub {
+        display: grid;
+        place-items: center;
+        border-right: 1px dashed #594b37;
+        font: bold 16px monospace;
     }
-    .slots span {
+    .paper {
+        padding: 7px 10px;
+        line-height: 1.45;
+        span {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+        }
+    }
+    .slots i {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        transform: rotate(-12deg);
+        color: #bc251a;
+        border: 3px double;
+        padding: 1px 3px;
+        font: bold 15px serif;
+    }
+    .slots button:has(i) b {
         display: block;
-        margin-top: 6px;
+        padding-right: 46px;
+    }
+    .candidate {
+        padding: 9px 0;
+        gap: 12px;
+        font-size: 16px;
+        p {
+            line-height: 1.5;
+        }
+    }
+    .actions {
+        display: flex;
+        button {
+            font-size: 13px;
+            font-weight: 400;
+            white-space: nowrap;
+            padding: 10px 6px;
+            color: #d2cfc6;
+            background: none;
+            border: none;
+            &:hover {
+                color: var(--accent);
+            }
+        }
+    }
+    .report {
+        width: 100%;
         font-size: 13px;
-        line-height: 1.5;
+        border-block: 2px solid;
+        order: 1;
+        > div {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-weight: bold;
+        }
+        dl {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            margin: 0;
+            border-top: 1px solid;
+        }
+        dl div {
+            text-align: center;
+            padding: 8px 0;
+        }
+        dl div + div {
+            border-left: 1px solid;
+        }
+        dd {
+            margin: 0;
+            font-size: 12px;
+        }
+        dt + dd {
+            font: bold clamp(14px, 1.6vw, 21px) monospace;
+            margin: 5px 0;
+        }
+    }
+    article:first-child small {
+        order: 2;
+        font-size: 18px;
+        align-self: flex-end;
     }
     :deep(.vote-sheet) {
-        border-top: 6px solid #ffd34c;
+        border-top: 6px solid #ffab68;
         border-radius: 3px;
         --el-color-primary: #b63a23;
         --el-dialog-bg-color: #fff5d9;
@@ -184,14 +288,14 @@
         }
         .el-dialog__title {
             font-weight: 900;
-            font-style: italic;
+            font-style: normal;
         }
         .el-dialog__body {
             border-block: 1px dashed #19181b55;
             padding: 14px 0;
         }
         .el-button--primary:not(.is-disabled) {
-            background: #ffd34c;
+            background: #ffab68;
             border-color: #19181b;
             color: #19181b;
             font-weight: bold;
@@ -224,11 +328,11 @@
         min-width: 0;
         align-items: center;
         gap: 16px;
-        background: #242429;
+        background: #213044;
         padding: 22px;
         line-height: 1.6;
         strong {
-            font: italic 900 22px Arial;
+            font-size: 16px;
             white-space: nowrap;
         }
         p {
@@ -245,12 +349,11 @@
         grid-row: span 2;
         flex-direction: column;
         align-items: flex-start;
-        background: #fff2cc;
+        background: #f6ecd9;
         color: #19181b;
         strong {
             background: #19181b;
             padding: 3px 12px;
-            transform: rotate(-3deg);
         }
         p {
             font-size: clamp(22px, 2vw, 32px);
@@ -301,7 +404,29 @@
         }
         .index,
         .line strong {
-            font-size: 19px;
+            font-size: 15px;
+        }
+        .candidate {
+            display: grid;
+            grid-template-columns: 26px minmax(0, 1fr) auto;
+            gap: 2px 6px;
+            padding: 9px 0;
+            .index {
+                align-self: start;
+            }
+            p {
+                grid-column: 2/-1;
+            }
+            .actions {
+                grid-column: 2;
+                margin-left: -6px;
+            }
+            > button {
+                padding: 8px 15px;
+            }
+            > small:last-child {
+                grid-column: 3;
+            }
         }
         .line:has(> strong) {
             display: grid;
@@ -382,78 +507,56 @@
 }
 .awards {
     .special {
-        position: relative;
         display: flex;
+        position: relative;
         align-items: center;
         justify-content: space-between;
-        max-width: 1080px;
-        box-sizing: border-box;
-        margin: auto;
-        padding: 0 4%;
         overflow: hidden;
-        background: #ffd34c;
-        background-image: radial-gradient(#1b14131c 1px, transparent 1px);
-        background-size: 5px 5px;
-        color: #19181b;
-        text-align: left;
+        margin: auto;
+        max-width: 1080px;
+        min-height: 134px;
+        background: #1b2b3e url('./stands.svg') right bottom / min(49%, 444px) auto no-repeat;
+        border-bottom: 3px solid #f29357;
         > div {
-            position: relative;
+            padding-left: 26px;
             z-index: 1;
         }
         img {
-            width: 33%;
-            align-self: flex-end;
+            width: min(26%, 208px);
+            position: absolute;
+            bottom: 0;
+            right: 6%;
         }
         h1 {
-            font-size: clamp(32px, 5.3vw, 74px);
-            letter-spacing: -0.045em;
-            line-height: 1.25;
-            background: none;
-            color: inherit;
-            transform: skew(-8deg);
-            font-weight: 1000;
-            -webkit-text-stroke: 1px;
-            margin: 5px 0;
-            text-shadow: 3px 3px #fff1ba;
+            font-size: clamp(26px, 3.4vw, 40px);
+            margin: 4px 0 0;
+            color: #fff;
+            letter-spacing: -1px;
         }
     }
     .mast {
-        font: bold 14px monospace;
-        letter-spacing: 1px;
-    }
-    .stamp {
-        position: absolute;
-        left: 104%;
-        bottom: 10%;
-        width: 2.3em;
-        border: 3px double;
-        padding: 3px;
-        color: #be3020;
-        font-weight: 900;
-        font-size: clamp(13px, 1.6vw, 22px);
-        transform: rotate(-11deg);
-        line-height: 1.05;
-        text-align: center;
+        font-size: 14px;
+        color: #ffc18d;
     }
     .boards {
         display: flex;
         align-items: center;
-        gap: 28px;
-        border-bottom: 1px solid #ffffff42;
-        margin: 10px 0 20px;
+        gap: 26px;
+        border-bottom: 1px solid var(--edge);
+        margin-bottom: 12px;
         button {
-            font-family: inherit;
-            font-size: 18px;
-            font-weight: bold;
+            font: inherit;
+            font-size: 17px;
             background: none;
-            color: #aaa;
+            color: #acbdcf;
             border: 0;
             border-bottom: 3px solid transparent;
-            padding: 16px 0;
+            padding: 16px 0 12px;
         }
         button[aria-pressed='true'] {
-            color: #ffd452;
-            border-color: currentColor;
+            color: white;
+            font-weight: bold;
+            border-color: var(--accent);
         }
         small {
             margin-left: auto;
@@ -466,40 +569,30 @@
 @media (max-width: 768px) {
     .awards {
         .special {
-            min-height: 134px;
-            padding: 0 10px;
-        }
-        .special img {
-            position: absolute;
-            width: 42%;
-            right: -5%;
-            bottom: 0;
-        }
-        .special h1 {
-            font-size: 8.2vw;
+            min-height: 96px;
+            background-size: 47% auto;
+            > div {
+                padding-left: 10px;
+            }
+            img {
+                width: min(33%, 150px);
+                right: 0;
+            }
+            h1 {
+                font-size: clamp(17px, 5vw, 30px);
+            }
         }
         .mast {
-            font-size: 10px;
-            letter-spacing: 0;
-        }
-        .stamp {
-            position: static;
-            width: fit-content;
-            transform: rotate(-3deg);
-            font-size: 11px;
-            border-width: 1px;
+            font-size: 12px;
         }
         .boards {
-            gap: 14px;
-            margin-bottom: 0;
-        }
-        .boards button {
-            font-size: 15px;
-        }
-        .boards small {
-            max-width: 75px;
-            font-size: 10px;
-            text-align: right;
+            gap: 15px;
+            small {
+                font-size: 11px;
+            }
+            button {
+                font-size: 15px;
+            }
         }
     }
 }
