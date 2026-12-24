@@ -61,20 +61,33 @@ async function loadUpdateSnapshot() {
     return versions;
 }
 
-async function fetchTop20Year(year) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
-    try {
-        const response = await fetch(`https://sb6657oss.wishao.fun/memeTop20_${year}.json`, { signal: controller.signal });
-        if (!response.ok) throw new Error(`TOP20 ${year} returned HTTP ${response.status}.`);
-        const data = await response.json();
-        if (!Array.isArray(data) || !data.length || data.some((item) => !Number.isFinite(Number(item.rank)) || typeof item.content !== 'string' || !item.content.trim())) {
-            throw new Error(`TOP20 ${year} payload has an invalid shape.`);
+async function fetchJsonWithRetry(url, options = {}, { timeoutMs = 10000, maxAttempts = 3 } = {}) {
+    let lastError;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            const response = await fetch(url, { ...options, signal: controller.signal });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            return await response.json();
+        } catch (error) {
+            lastError = error;
+            if (attempt < maxAttempts) {
+                await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
+            }
+        } finally {
+            clearTimeout(timeout);
         }
-        return data.slice(0, 20).sort((a, b) => Number(a.rank) - Number(b.rank));
-    } finally {
-        clearTimeout(timeout);
     }
+    throw lastError;
+}
+
+async function fetchTop20Year(year) {
+    const data = await fetchJsonWithRetry(`https://sb6657oss.wishao.fun/memeTop20_${year}.json`);
+    if (!Array.isArray(data) || !data.length || data.some((item) => !Number.isFinite(Number(item.rank)) || typeof item.content !== 'string' || !item.content.trim())) {
+        throw new Error(`TOP20 ${year} payload has an invalid shape.`);
+    }
+    return data.slice(0, 20).sort((a, b) => Number(a.rank) - Number(b.rank));
 }
 
 async function loadTop20Snapshot() {
@@ -87,23 +100,16 @@ async function loadTop20Snapshot() {
 async function fetchApiSnapshot(route) {
     if (!route.snapshot?.endpoint || !route.snapshot?.maxItems) return null;
     if (process.env.SEO_SNAPSHOT_OFFLINE === '1') return null;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-        const response = await fetch(new URL(route.snapshot.endpoint, apiOrigin), {
-            signal: controller.signal,
+        const payload = await fetchJsonWithRetry(new URL(route.snapshot.endpoint, apiOrigin), {
             headers: { 'Accept': 'application/json', 'dpahjdoiaw': 'eAR48ZFJwfRTy6SyQPFj' },
         });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const payload = await response.json();
         const items = Array.isArray(payload?.data?.list) ? payload.data.list : [];
         if (!items.length) throw new Error('empty list');
         return { type: route.snapshot.type, items: items.slice(0, route.snapshot.maxItems) };
     } catch (error) {
         console.warn(`SEO snapshot skipped for ${route.path}: ${error.message}`);
         return null;
-    } finally {
-        clearTimeout(timeout);
     }
 }
 
