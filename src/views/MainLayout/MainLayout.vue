@@ -51,7 +51,7 @@ onMounted(() => {
     if (headerElement.value) headerObserver.observe(headerElement.value);
 });
 onUnmounted(() => headerObserver.disconnect());
-const isHomeRoute = computed(() => route.path === '/' || route.path === '/home');
+const isHomeRoute = computed(() => ['', '/home'].includes(route.path.replace(/\/+$/, '')));
 
 const guiBinStore = useGuiBinStore();
 const memeTagsStore = useMemeTagsStore();
