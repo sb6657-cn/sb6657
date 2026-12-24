@@ -33,7 +33,7 @@ function contentMarkup(content) {
     return `<div class="seo-content"><p class="seo-lead">${escapeHtml(content.lead)}</p>${sections}</div>`;
 }
 
-function parseUpdateSnapshot(markdown) {
+function parseUpdateSnapshot(markdown, currentVersion) {
     const versions = [];
     const blocks = markdown.split(/^## 版本【/m).slice(1);
     for (const block of blocks) {
@@ -46,14 +46,17 @@ function parseUpdateSnapshot(markdown) {
             .map((line) => line.replace(/^\d+、/, '').trim())
             .filter(Boolean);
         if (updates.length) versions.push({ version, updates });
-        if (versions.length >= 5) break;
     }
-    return versions;
+    const currentIndex = versions.findIndex((entry) => entry.version === currentVersion);
+    if (currentIndex < 0) return versions.slice(0, 5);
+    return [versions[currentIndex], ...versions.filter((_, index) => index !== currentIndex).slice(0, 4)];
 }
 
 async function loadUpdateSnapshot() {
     const markdown = await readFile(join(projectRoot, 'docs/更新日志.md'), 'utf8');
-    const versions = parseUpdateSnapshot(markdown);
+    const packageJson = JSON.parse(await readFile(join(projectRoot, 'package.json'), 'utf8'));
+    const currentVersion = `V${packageJson.version.replace('+', '.')}`;
+    const versions = parseUpdateSnapshot(markdown, currentVersion);
     if (!versions.length) throw new Error('No update log entries were parsed.');
     return versions;
 }
