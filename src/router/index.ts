@@ -74,9 +74,9 @@ const router = createRouter({
             name: 'MainLayout',
             meta: seoMeta('/'),
             component: () => import('@/views/MainLayout/MainLayout.vue'),
-            redirect: '/home',
             children: [
                 // 路由映射
+                { path: '', name: 'HomeRoot', meta: seoMeta('/'), component: () => import('@/views/MainLayout/components/Home.vue') },
                 { path: 'home', name: 'Home', meta: seoMeta('/home'), component: () => import('@/views/MainLayout/components/Home.vue') },
                 { path: 'ChatRoom', name: 'ChatRoom', meta: seoMeta('/ChatRoom'), component: () => import('@/components/ChatRoom.vue') },
                 { path: 'aichat', name: 'AIChat', meta: seoMeta('/aichat'), component: () => import('@/views/MainLayout/components/AiGenerateMemes/AIChat.vue') },

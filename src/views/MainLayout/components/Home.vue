@@ -107,12 +107,15 @@ onBeforeUnmount(() => {
 }
 
 .home-seo-heading {
-    align-self: flex-start;
-    margin: 8px 0 0;
-    color: var(--body-color);
-    font-size: 20px;
-    font-weight: 650;
-    line-height: 1.35;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 .mobile-annual-hot-list {
