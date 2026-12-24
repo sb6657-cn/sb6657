@@ -1,6 +1,5 @@
 <template>
     <div class="home">
-        <AnnualHotList v-if="isMobile && showAnnualHotList" class="mobile-annual-hot-list" />
         <div class="boom">
             <img src="https://sb6657oss.wishao.fun/6657boom.webp" alt="6657boom" class="boom6657" />
         </div>
@@ -25,14 +24,12 @@
 </template>
 
 <script setup lang="ts">
-import AnnualHotList from '@/components/AnnualHotList.vue';
 import DidYouKnow from '@/components/home/didYouKnow.vue';
 import HomeIntro from '@/components/home/homeIntro.vue';
 import HomeCheckinStrip from '@/components/home/home-checkin-strip.vue';
 import HomeNowStrip from '@/components/home/home-now-strip.vue';
 import HomePlaza from '@/components/home/home-plaza.vue';
 import RandomMeme from '@/components/home/random-meme.vue';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useMediaQuery } from '@/composables/useMediaQuery';
 import { useIsMobile } from '@/composables/useIsMobile';
 import HotMemeTicker from '@/components/hot-meme/hot-meme-ticker.vue';
@@ -40,28 +37,6 @@ import HomeWordCloudPanel from '@/views/MainLayout/components/right-sidebar/Home
 
 const isMobile = useIsMobile();
 const showInlinePanels = useMediaQuery('(max-width: 1200px)');
-const manualAnnualOpen = ref(false);
-
-const showAnnualHotList = computed(() => {
-    if (manualAnnualOpen.value) {
-        return true;
-    }
-    const today = new Date();
-    const month = today.getMonth() + 1;
-    return (month === 12 && today.getDate() >= 1) || (month === 1 && today.getDate() <= 15);
-});
-
-const openAnnualTop20 = () => {
-    manualAnnualOpen.value = true;
-};
-
-onMounted(() => {
-    window.addEventListener('open-annual-top20', openAnnualTop20);
-});
-
-onBeforeUnmount(() => {
-    window.removeEventListener('open-annual-top20', openAnnualTop20);
-});
 </script>
 
 <style scoped lang="scss">
@@ -104,9 +79,6 @@ onBeforeUnmount(() => {
         }
     }
 }
-.mobile-annual-hot-list {
-    display: none;
-}
 
 @media (width > 1200px) {
     .mobile-word-cloud,
@@ -138,12 +110,6 @@ onBeforeUnmount(() => {
                 display: block;
                 height: 125px;
             }
-        }
-
-        .mobile-annual-hot-list {
-            display: block;
-            width: 100%;
-            margin-bottom: 2px;
         }
 
         .cards-container {

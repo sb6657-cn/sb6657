@@ -6,7 +6,7 @@
         <MobileTopTabs v-if="isMobile" />
 
         <div class="main-content">
-            <DesktopSidebar v-if="!isMobile" />
+            <DesktopSidebar v-if="!isMobile && !isAwards" />
             <div class="content" :class="{ 'content--with-home-sidebar': isHomeRoute && !isMobile }">
                 <router-view />
             </div>
@@ -14,12 +14,12 @@
         <GlobalDialogHost />
         <FooterBar></FooterBar>
     </div>
-    <RouterLink to="/update">
+    <RouterLink v-if="!isAwards" to="/update">
         <span class="version site-version">{{ sbVersion }}</span>
     </RouterLink>
-    <FloatingSidebar :is-home-route="isHomeRoute" />
-    <SiteOnlineCount v-if="isMobile" />
-    <div class="GuiBin">当前直播间贵宾数:{{ OniValue }}</div>
+    <FloatingSidebar v-if="!isAwards" :is-home-route="isHomeRoute" />
+    <SiteOnlineCount v-if="isMobile" v-show="!isAwards" />
+    <div v-if="!isAwards" class="GuiBin">当前直播间贵宾数:{{ OniValue }}</div>
 </template>
 
 <script setup lang="ts">
@@ -51,6 +51,7 @@ onMounted(() => {
     if (headerElement.value) headerObserver.observe(headerElement.value);
 });
 onUnmounted(() => headerObserver.disconnect());
+const isAwards = computed(() => route.name === 'awards');
 const isHomeRoute = computed(() => route.path === '/' || route.path === '/home');
 
 const guiBinStore = useGuiBinStore();

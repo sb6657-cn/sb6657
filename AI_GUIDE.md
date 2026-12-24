@@ -168,11 +168,14 @@ export const WS_SERVER_ADDRESS = SERVER_ADDRESS.replace(/^http/, 'ws');
 
 ### 年度 TOP20
 
+首页公告在活动期链接到 /awards（Awards.vue），不再挂载浮动评选。专题页隐藏西瓜悬浮入口和赞赏气泡，避免遮挡投票。北京时间 12 月 1 日起提名和复选复用 AnnualHotList，12 月 24 日 08:00 进入终选，次年 1 月 1 日至 15 日展示 Top20List 和 AwardsList。终选沿用年度奖项键和 pickCnt-stage3 本机记录，服务端返回 600 且 lst=0 时以票尽处理。历届榜单仍走 /memeTop20。开发环境终选期间默认用 2025 第三阶段 Excel 的 A2:F21、H11:J30 和 H34:K39 预览揭晓（results2025.json，沿用公布分数），综合榜与单项奖分栏，正式综合榜不把 pickCnt 当作分数，直接打开 /awards?preview=vote 可查看正常投票页。生产环境不启用模拟。
+
+
 | 方法 | 路径                          | 调用位置            | 用途                         |
 | ---- | ----------------------------- | ------------------- | ---------------------------- |
-| POST | `/machine/hotTop20/pick`      | `AnnualHotList.vue` | TOP20 提名/投票              |
-| POST | `/machine/hotTop20/Query`     | `AnnualHotList.vue` | TOP20 活动内搜索候选烂梗     |
-| GET  | `/machine/hotTop20/loadTop20` | `AnnualHotList.vue` | 加载提名榜、阶段榜或最终结果 |
+| POST | `/machine/hotTop20/pick`      | `AnnualHotList.vue`、`Awards.vue` | TOP20 提名/投票              |
+| POST | `/machine/hotTop20/Query`     | `AnnualHotList.vue`、`Awards.vue` | TOP20 活动内搜索候选烂梗     |
+| GET  | `/machine/hotTop20/loadTop20` | `AnnualHotList.vue`、`Awards.vue` | 加载提名榜、阶段榜或最终结果 |
 | GET  | `/machine/hotTop20/pickSum`   | `AnnualHotList.vue` | 总提名数                     |
 
 另一个展示页 `memeTop20.vue` 不走后端，直接读 OSS JSON：
@@ -343,6 +346,7 @@ App.vue
 | `/image`           | `image.vue`                 | 主播相册和评论                                                             |
 | `/dejaVuNiko`      | `deja-vu-niko.vue`          | 超级逮虾户战报，作者停更较久，首页推荐入口已暂时注释，路由和侧边栏入口保留 |
 | `/15warriorsDonk`  | `15warriorsDonk.vue`        | 布雷德十五勇士榜                                                           |
+| `/awards` | `Awards.vue` | 年度烂梗大赏 |
 | `/memeTop20`       | `memeTop20.vue`             | 年度 TOP20 展示                                                            |
 | `/stale`           | `stale-hot/stale.vue`       | 烂度总榜、实时热度榜和烂度投票                                             |
 | `/hotwall`         | `stale-hot/hotwall.vue`     | SSE 实时事件流和最近 5 分钟热度榜                                          |

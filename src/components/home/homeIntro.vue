@@ -20,10 +20,10 @@
         <p class="sub-info">
             <RouterLink to="/update">网站更新日志</RouterLink>
         </p>
-        <button class="annual-top20-entry" type="button" @click="openAnnualTop20">
-            <strong>年度 TOP20 烂梗评选</strong>
-            <span>立即参与&nbsp;→</span>
-        </button>
+        <RouterLink v-if="phase !== 'closed'" class="annual-top20-entry" to="/awards">
+            <strong>{{ year }} 年度烂梗大赏</strong>
+            <span>{{ phase === 'results' ? '查看获奖名单' : phase === 'vote' ? '终选 · 去当评委' : '参与评选' }} →</span>
+        </RouterLink>
         <el-divider />
         <div class="promotion">
             <div class="title">友情推广</div>
@@ -38,9 +38,9 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
 
-function openAnnualTop20() {
-    window.dispatchEvent(new CustomEvent('open-annual-top20'));
-}
+import { useAwardsSeason } from '@/composables/useAwardsSeason';
+
+const { year, phase } = useAwardsSeason();
 </script>
 
 <style scoped lang="scss">
@@ -86,37 +86,20 @@ function openAnnualTop20() {
 
 .annual-top20-entry {
     display: flex;
-    width: 100%;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-    padding: 0;
-    border: 0;
-    color: var(--body-color);
-    background: transparent;
-    font: inherit;
+    gap: 6px;
+    margin-top: 12px;
+    padding: 14px 12px;
+    border-radius: 8px;
+    background: linear-gradient(110deg, #151517, #48351a);
+    color: #ffdf98;
     font-size: 14px;
-    text-align: left;
-    cursor: pointer;
-
-    strong {
-        font-weight: 600;
-    }
-
-    span {
-        flex: 0 0 auto;
-        color: #409eff;
-    }
-
+    text-decoration: none;
+    flex-wrap: wrap;
     &:hover,
     &:focus-visible {
-        outline: none;
-
-        strong,
-        span {
-            color: #66b1ff;
-        }
+        box-shadow: inset 0 0 0 1px #e5b358;
     }
 }
 
@@ -140,9 +123,7 @@ function openAnnualTop20() {
         border: 1px solid rgba(32, 17, 24, 0.14);
         box-sizing: border-box;
         clip-path: polygon(0 0, calc(100% - 11px) 0, 100% 11px, 100% 100%, 11px 100%, 0 calc(100% - 11px));
-        background:
-            radial-gradient(circle at 86% 24%, rgba(201, 234, 22, 0.42), transparent 48%),
-            linear-gradient(160deg, #f3f0ea 0%, #f3f6d6 100%);
+        background: radial-gradient(circle at 86% 24%, rgba(201, 234, 22, 0.42), transparent 48%), linear-gradient(160deg, #f3f0ea 0%, #f3f6d6 100%);
         color: #201118;
         filter: drop-shadow(0 5px 10px rgba(140, 168, 0, 0.18));
         transition:
