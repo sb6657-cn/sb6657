@@ -1,5 +1,5 @@
 <template>
-    <el-popover :visible="hintVisible" placement="bottom" width="auto" :offset="8" popper-class="header-support-hint">
+    <el-popover :visible="hintVisible && $route.name !== 'awards'" placement="bottom" width="auto" :offset="8" popper-class="header-support-hint">
         <template #reference>
             <button type="button" class="support-button" :class="{ compact }" aria-label="赞赏支持" aria-haspopup="dialog" @click="sponsorDialog.open">
                 <img src="https://cdn.hguofichp.cn/power.png" alt="" />

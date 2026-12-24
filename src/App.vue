@@ -6,7 +6,7 @@
         <AnnouncementDialog />
         <!-- <MergePigLauncher /> -->
         <!-- <MergePigDialog /> -->
-        <MergeWatermelonLauncher />
+        <MergeWatermelonLauncher v-if="$route.name !== 'awards'" />
         <MergeWatermelonDialog />
         <TurnstileGuardModal />
     </div>

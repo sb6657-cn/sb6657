@@ -36,6 +36,7 @@ const router = createRouter({
                 { path: '15warriorsDonk', name: '15warriorsDonk', component: () => import('@/views/MainLayout/components/15warriorsDonk.vue') },
                 { path: 'update', name: 'update-timeline', component: () => import('@/views/MainLayout/components/update-timeline.vue') },
                 { path: 'shieldWord', name: 'shieldWord', component: () => import('@/views/MainLayout/components/shieldWord.vue') },
+                { path: 'awards', name: 'awards', component: () => import('@/views/MainLayout/components/Awards.vue') },
                 { path: 'memeTop20', name: 'memeTop20', component: () => import('@/views/MainLayout/components/memeTop20.vue') },
                 { path: 'stale', name: 'stale', component: () => import('@/views/MainLayout/components/stale-hot/stale.vue') },
                 { path: 'hotwall', name: 'hotwall', component: () => import('@/views/MainLayout/components/stale-hot/hotwall.vue') },
