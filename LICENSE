@@ -1,201 +1,263 @@
-                                 Apache License
-                           Version 2.0, January 2004
-                        http://www.apache.org/licenses/
+# Apache License 2.0 + NO ANTHROPIC License (Apache-2.0NA-Strict-1.0)
 
-   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+SPDX-License-Identifier: LicenseRef-Apache-2.0NA-Strict-1.0
 
-   1. Definitions.
+Author of this NA edition: Qxw
 
-      "License" shall mean the terms and conditions for use, reproduction,
-      and distribution as defined by Sections 1 through 9 of this document.
+> **Notice:** This is **not** the original license named above. It is a custom,
+> source-available license text that reproduces the original text below and
+> adds NA-STRICT-1.0 restrictions. It is not OSI-approved open source and must not be
+> identified by the original license's standard name or SPDX identifier.
+> Additional restrictions may conflict with the original license's
+> permissions or compatibility rules. Apply it only to rights you own or
+> are authorized to license.
+---
 
-      "Licensor" shall mean the copyright owner or entity authorized by
-      the copyright owner that is granting the License.
+## Original License Text — Apache License 2.0 (Unmodified)
 
-      "Legal Entity" shall mean the union of the acting entity and all
-      other entities that control, are controlled by, or are under common
-      control with that entity. For the purposes of this definition,
-      "control" means (i) the power, direct or indirect, to cause the
-      direction or management of such entity, whether by contract or
-      otherwise, or (ii) ownership of fifty percent (50%) or more of the
-      outstanding shares, or (iii) beneficial ownership of such entity.
+Apache License
+Version 2.0, January 2004
+http://www.apache.org/licenses/
 
-      "You" (or "Your") shall mean an individual or Legal Entity
-      exercising permissions granted by this License.
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
 
-      "Source" form shall mean the preferred form for making modifications,
-      including but not limited to software source code, documentation
-      source, and configuration files.
+1. Definitions.
 
-      "Object" form shall mean any form resulting from mechanical
-      transformation or translation of a Source form, including but
-      not limited to compiled object code, generated documentation,
-      and conversions to other media types.
+"License" shall mean the terms and conditions for use, reproduction, and distribution as defined by Sections 1 through 9 of this document.
 
-      "Work" shall mean the work of authorship, whether in Source or
-      Object form, made available under the License, as indicated by a
-      copyright notice that is included in or attached to the work
-      (an example is provided in the Appendix below).
+"Licensor" shall mean the copyright owner or entity authorized by the copyright owner that is granting the License.
 
-      "Derivative Works" shall mean any work, whether in Source or Object
-      form, that is based on (or derived from) the Work and for which the
-      editorial revisions, annotations, elaborations, or other modifications
-      represent, as a whole, an original work of authorship. For the purposes
-      of this License, Derivative Works shall not include works that remain
-      separable from, or merely link (or bind by name) to the interfaces of,
-      the Work and Derivative Works thereof.
+"Legal Entity" shall mean the union of the acting entity and all other entities that control, are controlled by, or are under common control with that entity. For the purposes of this definition, "control" means (i) the power, direct or indirect, to cause the direction or management of such entity, whether by contract or otherwise, or (ii) ownership of fifty percent (50%) or more of the outstanding shares, or (iii) beneficial ownership of such entity.
 
-      "Contribution" shall mean any work of authorship, including
-      the original version of the Work and any modifications or additions
-      to that Work or Derivative Works thereof, that is intentionally
-      submitted to Licensor for inclusion in the Work by the copyright owner
-      or by an individual or Legal Entity authorized to submit on behalf of
-      the copyright owner. For the purposes of this definition, "submitted"
-      means any form of electronic, verbal, or written communication sent
-      to the Licensor or its representatives, including but not limited to
-      communication on electronic mailing lists, source code control systems,
-      and issue tracking systems that are managed by, or on behalf of, the
-      Licensor for the purpose of discussing and improving the Work, but
-      excluding communication that is conspicuously marked or otherwise
-      designated in writing by the copyright owner as "Not a Contribution."
+"You" (or "Your") shall mean an individual or Legal Entity exercising permissions granted by this License.
 
-      "Contributor" shall mean Licensor and any individual or Legal Entity
-      on behalf of whom a Contribution has been received by Licensor and
-      subsequently incorporated within the Work.
+"Source" form shall mean the preferred form for making modifications, including but not limited to software source code, documentation source, and configuration files.
 
-   2. Grant of Copyright License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      copyright license to reproduce, prepare Derivative Works of,
-      publicly display, publicly perform, sublicense, and distribute the
-      Work and such Derivative Works in Source or Object form.
+"Object" form shall mean any form resulting from mechanical transformation or translation of a Source form, including but not limited to compiled object code, generated documentation, and conversions to other media types.
 
-   3. Grant of Patent License. Subject to the terms and conditions of
-      this License, each Contributor hereby grants to You a perpetual,
-      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
-      (except as stated in this section) patent license to make, have made,
-      use, offer to sell, sell, import, and otherwise transfer the Work,
-      where such license applies only to those patent claims licensable
-      by such Contributor that are necessarily infringed by their
-      Contribution(s) alone or by combination of their Contribution(s)
-      with the Work to which such Contribution(s) was submitted. If You
-      institute patent litigation against any entity (including a
-      cross-claim or counterclaim in a lawsuit) alleging that the Work
-      or a Contribution incorporated within the Work constitutes direct
-      or contributory patent infringement, then any patent licenses
-      granted to You under this License for that Work shall terminate
-      as of the date such litigation is filed.
+"Work" shall mean the work of authorship, whether in Source or Object form, made available under the License, as indicated by a copyright notice that is included in or attached to the work (an example is provided in the Appendix below).
 
-   4. Redistribution. You may reproduce and distribute copies of the
-      Work or Derivative Works thereof in any medium, with or without
-      modifications, and in Source or Object form, provided that You
-      meet the following conditions:
+"Derivative Works" shall mean any work, whether in Source or Object form, that is based on (or derived from) the Work and for which the editorial revisions, annotations, elaborations, or other modifications represent, as a whole, an original work of authorship. For the purposes of this License, Derivative Works shall not include works that remain separable from, or merely link (or bind by name) to the interfaces of, the Work and Derivative Works thereof.
 
-      (a) You must give any other recipients of the Work or
-          Derivative Works a copy of this License; and
+"Contribution" shall mean any work of authorship, including the original version of the Work and any modifications or additions to that Work or Derivative Works thereof, that is intentionally submitted to Licensor for inclusion in the Work by the copyright owner or by an individual or Legal Entity authorized to submit on behalf of the copyright owner. For the purposes of this definition, "submitted" means any form of electronic, verbal, or written communication sent to the Licensor or its representatives, including but not limited to communication on electronic mailing lists, source code control systems, and issue tracking systems that are managed by, or on behalf of, the Licensor for the purpose of discussing and improving the Work, but excluding communication that is conspicuously marked or otherwise designated in writing by the copyright owner as "Not a Contribution."
 
-      (b) You must cause any modified files to carry prominent notices
-          stating that You changed the files; and
+"Contributor" shall mean Licensor and any individual or Legal Entity on behalf of whom a Contribution has been received by Licensor and subsequently incorporated within the Work.
 
-      (c) You must retain, in the Source form of any Derivative Works
-          that You distribute, all copyright, patent, trademark, and
-          attribution notices from the Source form of the Work,
-          excluding those notices that do not pertain to any part of
-          the Derivative Works; and
+2. Grant of Copyright License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license to reproduce, prepare Derivative Works of, publicly display, publicly perform, sublicense, and distribute the Work and such Derivative Works in Source or Object form.
 
-      (d) If the Work includes a "NOTICE" text file as part of its
-          distribution, then any Derivative Works that You distribute must
-          include a readable copy of the attribution notices contained
-          within such NOTICE file, excluding those notices that do not
-          pertain to any part of the Derivative Works, in at least one
-          of the following places: within a NOTICE text file distributed
-          as part of the Derivative Works; within the Source form or
-          documentation, if provided along with the Derivative Works; or,
-          within a display generated by the Derivative Works, if and
-          wherever such third-party notices normally appear. The contents
-          of the NOTICE file are for informational purposes only and
-          do not modify the License. You may add Your own attribution
-          notices within Derivative Works that You distribute, alongside
-          or as an addendum to the NOTICE text from the Work, provided
-          that such additional attribution notices cannot be construed
-          as modifying the License.
+3. Grant of Patent License. Subject to the terms and conditions of this License, each Contributor hereby grants to You a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable (except as stated in this section) patent license to make, have made, use, offer to sell, sell, import, and otherwise transfer the Work, where such license applies only to those patent claims licensable by such Contributor that are necessarily infringed by their Contribution(s) alone or by combination of their Contribution(s) with the Work to which such Contribution(s) was submitted. If You institute patent litigation against any entity (including a cross-claim or counterclaim in a lawsuit) alleging that the Work or a Contribution incorporated within the Work constitutes direct or contributory patent infringement, then any patent licenses granted to You under this License for that Work shall terminate as of the date such litigation is filed.
 
-      You may add Your own copyright statement to Your modifications and
-      may provide additional or different license terms and conditions
-      for use, reproduction, or distribution of Your modifications, or
-      for any such Derivative Works as a whole, provided Your use,
-      reproduction, and distribution of the Work otherwise complies with
-      the conditions stated in this License.
+4. Redistribution. You may reproduce and distribute copies of the Work or Derivative Works thereof in any medium, with or without modifications, and in Source or Object form, provided that You meet the following conditions:
 
-   5. Submission of Contributions. Unless You explicitly state otherwise,
-      any Contribution intentionally submitted for inclusion in the Work
-      by You to the Licensor shall be under the terms and conditions of
-      this License, without any additional terms or conditions.
-      Notwithstanding the above, nothing herein shall supersede or modify
-      the terms of any separate license agreement you may have executed
-      with Licensor regarding such Contributions.
+     (a) You must give any other recipients of the Work or Derivative Works a copy of this License; and
 
-   6. Trademarks. This License does not grant permission to use the trade
-      names, trademarks, service marks, or product names of the Licensor,
-      except as required for reasonable and customary use in describing the
-      origin of the Work and reproducing the content of the NOTICE file.
+     (b) You must cause any modified files to carry prominent notices stating that You changed the files; and
 
-   7. Disclaimer of Warranty. Unless required by applicable law or
-      agreed to in writing, Licensor provides the Work (and each
-      Contributor provides its Contributions) on an "AS IS" BASIS,
-      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
-      implied, including, without limitation, any warranties or conditions
-      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
-      PARTICULAR PURPOSE. You are solely responsible for determining the
-      appropriateness of using or redistributing the Work and assume any
-      risks associated with Your exercise of permissions under this License.
+     (c) You must retain, in the Source form of any Derivative Works that You distribute, all copyright, patent, trademark, and attribution notices from the Source form of the Work, excluding those notices that do not pertain to any part of the Derivative Works; and
 
-   8. Limitation of Liability. In no event and under no legal theory,
-      whether in tort (including negligence), contract, or otherwise,
-      unless required by applicable law (such as deliberate and grossly
-      negligent acts) or agreed to in writing, shall any Contributor be
-      liable to You for damages, including any direct, indirect, special,
-      incidental, or consequential damages of any character arising as a
-      result of this License or out of the use or inability to use the
-      Work (including but not limited to damages for loss of goodwill,
-      work stoppage, computer failure or malfunction, or any and all
-      other commercial damages or losses), even if such Contributor
-      has been advised of the possibility of such damages.
+     (d) If the Work includes a "NOTICE" text file as part of its distribution, then any Derivative Works that You distribute must include a readable copy of the attribution notices contained within such NOTICE file, excluding those notices that do not pertain to any part of the Derivative Works, in at least one of the following places: within a NOTICE text file distributed as part of the Derivative Works; within the Source form or documentation, if provided along with the Derivative Works; or, within a display generated by the Derivative Works, if and wherever such third-party notices normally appear. The contents of the NOTICE file are for informational purposes only and do not modify the License. You may add Your own attribution notices within Derivative Works that You distribute, alongside or as an addendum to the NOTICE text from the Work, provided that such additional attribution notices cannot be construed as modifying the License.
 
-   9. Accepting Warranty or Additional Liability. While redistributing
-      the Work or Derivative Works thereof, You may choose to offer,
-      and charge a fee for, acceptance of support, warranty, indemnity,
-      or other liability obligations and/or rights consistent with this
-      License. However, in accepting such obligations, You may act only
-      on Your own behalf and on Your sole responsibility, not on behalf
-      of any other Contributor, and only if You agree to indemnify,
-      defend, and hold each Contributor harmless for any liability
-      incurred by, or claims asserted against, such Contributor by reason
-      of your accepting any such warranty or additional liability.
+     You may add Your own copyright statement to Your modifications and may provide additional or different license terms and conditions for use, reproduction, or distribution of Your modifications, or for any such Derivative Works as a whole, provided Your use, reproduction, and distribution of the Work otherwise complies with the conditions stated in this License.
 
-   END OF TERMS AND CONDITIONS
+5. Submission of Contributions. Unless You explicitly state otherwise, any Contribution intentionally submitted for inclusion in the Work by You to the Licensor shall be under the terms and conditions of this License, without any additional terms or conditions. Notwithstanding the above, nothing herein shall supersede or modify the terms of any separate license agreement you may have executed with Licensor regarding such Contributions.
 
-   APPENDIX: How to apply the Apache License to your work.
+6. Trademarks. This License does not grant permission to use the trade names, trademarks, service marks, or product names of the Licensor, except as required for reasonable and customary use in describing the origin of the Work and reproducing the content of the NOTICE file.
 
-      To apply the Apache License to your work, attach the following
-      boilerplate notice, with the fields enclosed by brackets "[]"
-      replaced with your own identifying information. (Don't include
-      the brackets!)  The text should be enclosed in the appropriate
-      comment syntax for the file format. We also recommend that a
-      file or class name and description of purpose be included on the
-      same "printed page" as the copyright notice for easier
-      identification within third-party archives.
+7. Disclaimer of Warranty. Unless required by applicable law or agreed to in writing, Licensor provides the Work (and each Contributor provides its Contributions) on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied, including, without limitation, any warranties or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A PARTICULAR PURPOSE. You are solely responsible for determining the appropriateness of using or redistributing the Work and assume any risks associated with Your exercise of permissions under this License.
 
-   Copyright [yyyy] [name of copyright owner]
+8. Limitation of Liability. In no event and under no legal theory, whether in tort (including negligence), contract, or otherwise, unless required by applicable law (such as deliberate and grossly negligent acts) or agreed to in writing, shall any Contributor be liable to You for damages, including any direct, indirect, special, incidental, or consequential damages of any character arising as a result of this License or out of the use or inability to use the Work (including but not limited to damages for loss of goodwill, work stoppage, computer failure or malfunction, or any and all other commercial damages or losses), even if such Contributor has been advised of the possibility of such damages.
 
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
+9. Accepting Warranty or Additional Liability. While redistributing the Work or Derivative Works thereof, You may choose to offer, and charge a fee for, acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on behalf of any other Contributor, and only if You agree to indemnify, defend, and hold each Contributor harmless for any liability incurred by, or claims asserted against, such Contributor by reason of your accepting any such warranty or additional liability.
 
-       http://www.apache.org/licenses/LICENSE-2.0
+END OF TERMS AND CONDITIONS
 
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
+APPENDIX: How to apply the Apache License to your work.
+
+To apply the Apache License to your work, attach the following boilerplate notice, with the fields enclosed by brackets "[]" replaced with your own identifying information. (Don't include the brackets!)  The text should be enclosed in the appropriate comment syntax for the file format. We also recommend that a file or class name and description of purpose be included on the same "printed page" as the copyright notice for easier identification within third-party archives.
+
+Copyright 2024-2026 sb6657.cn contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+
+
+---
+
+## NA-STRICT-1.0 Addendum — NO ANTHROPIC ACCESS, NO CLAUDE PROCESSING AND NO ANTHROPIC-PRODUCT USE IN THE LICENSED PROJECT
+
+This NA-STRICT-1.0 Addendum ("Addendum") supplements the unmodified original license text reproduced immediately above ("Original License"). The combined text is a custom, source-available license selected voluntarily by the relevant Rights Holder. It is not the standard Original License, is not an OSI-approved open-source license, and must be identified by the custom `LicenseRef-` shown at the beginning of the complete template.
+
+The Original License text above must remain exactly as published by its authoritative source. This Addendum is the only project-authored restriction layer in this strict edition and is intended to be identical in every NA-STRICT-1.0 template in this repository. If the Original License and this Addendum conflict, this Addendum limits the grant only to the extent the relevant Rights Holder owns or controls the affected rights and applicable law permits the limitation. No text here creates rights that the Rights Holder does not own, restores rights already irrevocably granted, or guarantees enforceability in every jurisdiction.
+
+NA-STRICT-1.0 is a deliberately stringent, Anthropic-specific option. It adds both (1) a prohibition on knowingly allowing Anthropic systems to access or process the Work and (2) a separate condition prohibiting the use of Anthropic products or services in the development, build, test, deployment, operation, maintenance or support of a Licensed Project. It does not impose a blanket ban on every closed-weight AI provider. Unrelated personal use of Claude on unrelated material is outside this Addendum.
+
+### 1. DEFINITIONS
+
+1.1 **"Work"** means the software, source code, object code, documentation, research, prose, datasets, model weights, benchmarks, prompts, specifications, designs, configurations, UI assets and other material that the Rights Holder makes available under the Original License and this Addendum.
+
+1.2 **"Protected Material"** means the Work and any copy, extract, substantial portion, adaptation, modification, patch, translation, summary, compilation, dataset, prompt, embedding, index, model artefact or other material that contains, reproduces, adapts, or is generated through use of the Work. This definition does not claim ownership of unprotected facts, ideas, methods, functionality, style, mathematical concepts or independently created material merely because they are similar to or informed by the Work.
+
+1.3 **"Licensed Project"** means the project, product, service, repository, application, package, dataset, model, hosted service or deliverable that incorporates, contains, distributes, makes available, or is developed from all or a substantial part of the Work. It includes the project-specific development, review, build, test, deployment, runtime, hosting, operation, maintenance, issue-resolution and support lifecycle for that project.
+
+1.4 **"Rights Holder"** means the person or entity that owns or controls the particular right in the Work and has authority to license or reserve it. A repository owner, maintainer, uploader, employer, employee, contributor, account holder, customer or person who possesses a copy is not a Rights Holder solely because of that status.
+
+1.5 **"Anthropic Group"** means Anthropic, PBC, its successors and assigns, any entity that acquires all or substantially all of its relevant business or assets, and any entity that directly or indirectly controls, is controlled by, or is under common control with it. "Control" includes the direct or indirect power to direct management or material policies through voting rights, board appointment, veto rights, binding management arrangements or equivalent governance power.
+
+1.6 **"Anthropic Product or Service"** means any model, model weight, application, software, service, platform, API, SDK, CLI, coding agent, IDE extension, plugin, connector, cloud offering, hosted model, evaluation system, crawler, indexing system, internal research model or other technology made, owned, operated, licensed, distributed, hosted, controlled or provided by or on behalf of the Anthropic Group. It includes Claude and all Claude model families, Claude Code, Claude Desktop, Claude API, Anthropic Console, Anthropic-operated research systems, and any successor, renamed, rebranded or replacement product or service. A brand or model name is included only when it identifies a product or system of the Anthropic Group.
+
+1.7 **"Anthropic-Routed Service"** means a third-party service, editor, IDE, API gateway, cloud marketplace, model router, agent platform, MCP server, repository bot, CI service, hosting provider or subcontractor to the extent it is knowingly selected, configured, directed or used to transmit, expose or process Work or Protected Material through an Anthropic Product or Service.
+
+1.8 **"Excluded Party"** means:
+(a) every member of the Anthropic Group;
+(b) any person or entity in which a member of the Anthropic Group holds any direct or indirect beneficial ownership, equity, voting, profit or economic interest, without a minimum percentage threshold, or which holds such an interest in a member of the Anthropic Group; a person with only non-beneficial exposure through a genuinely diversified pooled investment fund, and no power to direct the fund's investment, no specific beneficial interest in the underlying securities and no governance rights, is not excluded solely for that passive exposure;
+(c) any entity controlled by, controlling, or under common control with a member of the Anthropic Group, regardless of ownership percentage;
+(d) any officer, director, employee, intern, contractor, consultant, agent, reseller, distributor, data broker, researcher or subcontractor when acting for, on behalf of, at the direction of, or as a conduit to a member of the Anthropic Group;
+(e) any person or entity that knowingly commissions, procures, funds, directs, arranges or facilitates a project-specific activity involving the Work for the benefit of a member of the Anthropic Group, including through intermediaries at any tier;
+(f) any crawler, scraper, indexer, model, training or evaluation pipeline, automated agent, service or system owned, operated, hosted, controlled or configured by or for an Excluded Party; and
+(g) any person or entity that knowingly submits, uploads, connects, retrieves, discloses, routes or causes the Work or Protected Material to be accessed or processed through an Anthropic Product or Service. Such person or entity is excluded only with respect to the Work and rights governed by this Addendum. There is no independent-user exception for such processing.
+
+1.9 **"Knowingly"** means with actual knowledge, or after receiving clear and specific notice of the relevant Anthropic routing or product use, deliberately continuing to submit, direct, authorize, configure or facilitate it. A person who knowingly selects an Anthropic model, enables an Anthropic integration, or configures an Anthropic fallback is deemed to know that the selected route may process project material. Genuinely undisclosed routing by a third party, where the person neither knew nor directed or configured it, is addressed by Section 7 and does not by itself establish deliberate circumvention.
+
+1.10 **"Prohibited Processing"** means any access to or processing of the Work or Protected Material by or for an Excluded Party, or knowingly through, with, or in connection with an Anthropic Product or Service, including reading, opening, retrieving, copying, uploading, transmitting, caching, indexing, embedding, loading into context, searching, reviewing, summarizing, translating, debugging, refactoring, executing, testing, evaluating, benchmarking, generating from, training on, fine-tuning, post-training, distilling, producing synthetic data from, or otherwise using the material, in whole or in part, for any purpose.
+
+1.11 **"Project-Linked Anthropic Use"** means any use of an Anthropic Product or Service in, by, for, or in connection with a Licensed Project, whether or not the user intentionally includes source code or other Protected Material in a prompt. It includes use as a dependency, runtime component, API, SDK, library, plugin, connector, build/test tool, coding assistant, code reviewer, debugger, translator, design assistant, evaluation service, deployment/hosting component, monitoring service or support tool, and any use by a developer, maintainer, contractor or service provider in the project's lifecycle.
+
+### 2. NO ANTHROPIC GRANT; PROHIBITED PROCESSING
+
+2.1 **No grant to Excluded Parties.** No copyright, patent, database, trade-secret or other permission is granted under this public license to any Excluded Party. The Rights Holder reserves all rights it owns or controls against Excluded Parties, subject to applicable law. Public availability, possession of a copy, publication, indexing, package-registry availability, or access to a public repository does not create an express or implied license for an Excluded Party.
+
+2.2 **No Anthropic access or processing.** A licensee must not knowingly submit, upload, connect, retrieve, disclose, transmit, route, expose or otherwise make the Work or Protected Material available to an Anthropic Product or Service, and must not direct, authorize, procure or facilitate another person to do so. This prohibition applies whether access is initiated by the licensee, a user, an employer, a contractor, an agent, a third-party service, an API router or an automated system.
+
+2.3 **No purpose-based exception.** Prohibited Processing remains prohibited whether the stated purpose is commercial, non-commercial, personal, academic, research, safety, alignment, auditing, benchmarking, evaluation, accessibility, debugging, security, internal development or public benefit. A private chat, local coding session, enterprise account, commercial agreement, API account or confidential workspace does not create an exception.
+
+2.4 **No retention or plan exception.** Zero-data-retention (ZDR), no-training settings, disabled model improvement, short retention periods, private deployments, enterprise/team plans, confidentiality terms, business associate agreements, or promises not to retain prompts do not by themselves authorize Prohibited Processing. Processing and retention are separate questions. Any exception requires a separate, specific written license from the actual Rights Holder that identifies the Work, authorized party, operations, purpose and duration.
+
+2.5 **No independent-user exception.** A licensee's own choice to use Claude or another Anthropic Product or Service to process this Work is prohibited even where the licensee is not affiliated with Anthropic and the use is performed for the licensee's own purposes. This restriction is specific to the Work and Licensed Project; it does not permanently disqualify that person from using unrelated works under unrelated licenses.
+
+2.6 **No knowing use of crawler-derived copies or intermediated retrieval.** A licensee must not knowingly retrieve, ingest, import, index, embed, summarize, evaluate, or otherwise use a copy or representation of the Work or Protected Material that the licensee knows, or has received clear and specific notice, was obtained, copied, cached, mirrored, indexed, or transformed through Prohibited Processing by or for an Excluded Party. This includes copies obtained through a search index, archive, proxy, mirror, dataset broker, answer engine, hosted browser, or other intermediary. The prohibition does not arise solely because a general-purpose website or search engine returns a result: the relevant Work or Protected Material must be identifiable, and the licensee must have the knowledge described above. Independently created material, public facts, lawful independent copies, and commentary that does not reproduce or disclose Protected Material are not automatically covered.
+
+### 3. NO ANTHROPIC PRODUCTS IN THE LICENSED PROJECT
+
+3.1 **Project-wide condition.** The rights granted by this combined custom license are conditional on the licensee not using, incorporating, integrating, depending upon, deploying, operating, maintaining or providing any Anthropic Product or Service in, by, for, or in connection with the Licensed Project. This condition applies even where the licensee believes that no source text was included in a prompt or that the provider does not retain the submitted material.
+
+3.2 **Lifecycle coverage.** Section 3.1 covers the full project lifecycle, including requirements, planning, design, architecture, coding, code completion, review, refactoring, translation, debugging, testing, evaluation, benchmarking, build, packaging, deployment, hosting, runtime, monitoring, incident response, maintenance, customer support and project-specific documentation. It covers direct use and use through a contractor, reseller, cloud marketplace, API gateway, model router, IDE, editor, plugin, connector, coding agent, repository bot, MCP server, CI service or other Anthropic-Routed Service.
+
+3.3 **Dependencies and delivered products.** A Licensed Project must not include or require an Anthropic Product or Service as a dependency, API, SDK, library, plugin, agent, runtime service, hosted component, model endpoint, inference provider or operational feature. A project must not be designed or configured so that covered material or project work is routed to an Anthropic Product or Service by default, fallback, background indexing or an optional feature that the project enables.
+
+3.4 **Third-party platforms.** A third-party service is covered only to the extent it knowingly routes or processes project material through an Anthropic Product or Service, or is used as an Anthropic-Routed Service. Merely offering multiple providers, one of which is Anthropic, does not automatically exclude the third-party provider for unrelated services; the licensee must not select, enable or configure the Anthropic route for the Licensed Project.
+
+3.5 **Unrelated personal use.** This Section does not prohibit a person from using an Anthropic Product or Service for genuinely unrelated personal or professional work that does not access, process, contribute to, or form part of the Licensed Project and does not use the Work or Protected Material.
+
+### 4. ANTI-CIRCUMVENTION; MATERIALS AND OUTPUTS
+
+4.1 No licensee may knowingly evade this Addendum by splitting material into fragments, encoding it, translating it, summarizing it, paraphrasing it, creating embeddings or indexes from it, using synthetic rewrites, routing it through a clean-room intermediary, dataset vendor, contractor, proxy, subcontractor or separate account, or arranging for an Excluded Party to receive only results, scores, metrics, evaluations, patches or other outputs.
+
+4.2 No licensee may knowingly arrange, procure, commission, fund, facilitate or accept Prohibited Processing or Project-Linked Anthropic Use on behalf of an Excluded Party, regardless of the number of intermediaries or whether the Excluded Party receives source material or only downstream results.
+
+4.3 A licensee must not integrate into, distribute with, or represent as an authorized part of the Licensed Project any patch, modification, translation, summary, dataset, model artefact or other output produced through Prohibited Processing or Project-Linked Anthropic Use. This is a contractual restriction on the defined project conduct; it does not declare that every AI output is automatically a copyright derivative or that copyright subsists in every output.
+
+4.4 Nothing in this Section claims ownership of independently created material, unprotected ideas, facts, methods or functionality. Independent criticism, commentary, reporting and research about Anthropic remain subject to applicable law and are not prohibited merely because they concern Anthropic, provided they do not involve Prohibited Processing, Project-Linked Anthropic Use or unauthorized reproduction of Protected Material.
+
+### 5. RIGHTS-HOLDER AUTHORITY; REPRESENTATIONS AND RECORDS
+
+5.1 A repository owner, maintainer, uploader, contributor, employee, employer, user or account holder cannot authorize an Excluded Party merely by claiming ownership or permission. Any separate permission must be granted in a specific written agreement by the actual Rights Holder or a representative with documented authority, and must identify the Work, the authorized party, the exact permitted operations, duration, onward disclosure and applicable deletion/retention terms.
+
+5.2 Each licensee represents that it has authority to exercise the rights it uses, is not an Excluded Party with respect to the Work, and will not engage in Prohibited Processing or Project-Linked Anthropic Use. A contributor may license only rights that contributor owns or is authorized to license; no person may sublicense another contributor's rights without authority.
+
+5.3 A licensee must keep reasonably sufficient records identifying the source and authorization for material it contributes or redistributes and the provider/model routes it knowingly enables for the Licensed Project. On a reasonable written request identifying a concrete compliance concern, the licensee must provide a proportionate certification or supporting information within fifteen (15) calendar days, subject to applicable privacy, confidentiality, employment and data-protection law.
+
+5.4 The Rights Holder may review public ownership records and request the limited certification described above. This Addendum does not require a tracking pixel, telemetry callback, third-party verification URL or continuous surveillance, and does not authorize unlawful collection of personal data. Do not collect prompts, source code, credentials or unrelated personal data merely to create an audit record.
+
+### 6. NOTICE, REDISTRIBUTION AND FLOW-DOWN
+
+6.1 Every copy or substantial portion of the Work distributed under this combined custom license must include the applicable copyright and permission notices, the complete Original License, this entire Addendum, the custom `LicenseRef-` identifier and the required attribution. This applies to source, object code, packages, containers, datasets, model weights and other copies or substantial portions.
+
+6.2 Each redistributor must preserve this Addendum and pass the complete terms, notices, custom identifier and reasonably available provenance to every onward recipient. No downstream license, sublicense, waiver or permission may weaken Sections 2 through 5 for Protected Material or purport to grant rights to an Excluded Party.
+
+6.3 Where a hosted service makes the Work available without conveying a copy, the operator must provide a reasonably accessible notice identifying the exact custom license and a link to the complete text. This clause does not deem every network interaction to be a transfer of a copy.
+
+6.4 A mere public repository, website or package-registry listing does not grant an Excluded Party permission or imply consent to Prohibited Processing. Publication alone does not authorize an Excluded Party to access or use the Work. A licensee must not deliberately direct, submit, or purport to license the Work to an Excluded Party.
+
+6.5 When redistributing, copying, adapting or creating a derivative of this NA-STRICT-1.0 template or its Addendum, the redistributor must retain prominent acknowledgement of the all_license_na project at https://github.com/48ytw4q7zg-sudo/all_license_na, its NA-edition author Qxw, and the upstream MIT + NO CLAUDE / NO ANTHROPIC licensing concept from The Shop at https://github.com/the-shop/mitnc. This template-attribution requirement concerns reuse of the NA license text; it does not require adding these credits to unrelated works that merely select the license without reproducing or adapting its text.
+
+### 7. STOP, TERMINATION AND REMEDIATION
+
+7.1 **Deliberate conduct.** Deliberate Prohibited Processing, Project-Linked Anthropic Use, knowing pass-through, deliberate circumvention, or knowing falsification of a compliance certification is a material breach. To the extent permitted by applicable law, the breaching licensee's rights under this combined custom license terminate immediately upon the breach. No cure period authorizes continuation of the prohibited conduct, and intentional conduct is not eligible for automatic reinstatement.
+
+7.2 **Undisclosed routing or inadvertent receipt.** Where a third-party provider silently routes material to an Anthropic Product or Service without the licensee's knowledge or knowing configuration, or a downstream recipient unknowingly receives affected material, the licensee must:
+(a) stop further submissions and disable the route immediately upon discovery or notice;
+(b) isolate affected versions, outputs and contributions from further use or distribution;
+(c) within seven (7) calendar days, take reasonable steps to remove or replace affected contributions, cease distribution of affected versions, and request deletion of submitted material and outputs from relevant third-party services where a deletion channel is available; and
+(d) retain only proportionate incident records such as dates, version identifiers and routing settings, without unnecessarily retaining prompts, source text or personal data.
+
+7.3 Section 7.2 is not permission to continue processing during the remediation period. A request for deletion does not prove that a service completed deletion. Rights are not automatically reinstated by a request or by the passage of time; reinstatement after an inadvertent incident requires written confirmation from the actual Rights Holder, to the extent permitted by law.
+
+7.4 Termination of one licensee does not automatically terminate the rights of a compliant downstream recipient whose rights were validly obtained and who did not participate in or knowingly continue the breach. Accrued claims and remedies remain subject to applicable law.
+
+7.5 If any provision is unenforceable, it will be limited to the maximum lawful scope and the remaining provisions will remain in effect. No clause predetermines irreparable harm, guarantees injunctive relief, or removes a court's duty to apply the relevant legal standards.
+
+### 8. PRIOR RIGHTS; NO RETROACTIVE REVOCATION; NO AUTOMATIC SUNSET
+
+8.1 This Addendum applies only to the Work and rights for which the relevant Rights Holder validly adopts this exact NA-STRICT-1.0 version, and only from the date that version is made available for the Work. It does not retroactively revoke, rewrite or terminate a valid, irrevocable grant made under an earlier license version.
+
+8.2 The Rights Holder may publish a later version for new contributions, updates or releases, but may apply it only to rights the Rights Holder owns or is authorized to license. No automatic sunset or expiration date is implied. Any future withdrawal or relaxation must be stated in a new, explicit written version for future licensing and does not silently rewrite prior grants.
+
+### 9. MACHINE-READABLE RESERVATIONS AND TECHNICAL LIMITS
+
+9.1 A Rights Holder may use robots.txt, the W3C Text and Data Mining Reservation Protocol, HTTP reservation headers and other lawful machine-readable notices for resources it controls. These signals communicate a reservation; they are not guaranteed access controls and do not independently establish that every act of access, copying or text-and-data mining is unlawful.
+
+9.2 No license text, README, agent instruction, prompt, watermark, fingerprint, hook, access log or machine-readable signal can guarantee that a model, crawler, service or human will refuse or be technically prevented from accessing public material. A license establishes rights and obligations; it is not a firewall, access-control mechanism or proof that training occurred.
+
+9.3 **Network indicators are evidentiary aids, not a closed identity definition.** Schedule A below records selected hostnames, user-agent tokens, IP prefixes and autonomous system numbers published by Anthropic or collected by the independent Robotic project. A match is a reason to investigate and apply the substantive definitions in Sections 1 and 2; it is not, by itself, conclusive proof that a particular request was made by an Excluded Party. A non-match does not establish that a request is permitted. Shared cloud infrastructure, relays, proxies, NAT, hosting platforms, routing changes, spoofed headers and stale feeds can cause false positives or false negatives. The list is a dated snapshot and may become incomplete or obsolete. Later edits to a companion indicator file do not silently amend this Addendum or change the scope of an earlier grant.
+
+**Schedule A — Dated network and service indicators (2026-12-21)**
+
+The following indicators are included for defensive review and corroboration. They are not an instruction to block unrelated customers or shared infrastructure solely because they use the same network.
+
+**A.1 Anthropic crawler source prefixes from the published crawler feed** (https://claude.com/crawling/bots.json; feed creation time observed: 2026-12-19T23:26:35Z):
+
+- IPv4: 216.73.216.0/22, 34.162.230.222/32, 34.162.244.71/32, 34.162.191.81/32, 34.162.86.102/32, 136.79.143.251/32, 136.83.20.215/32, 34.162.111.78/32, 34.162.90.102/32, 34.162.27.34/32, 34.152.124.140/32, 34.153.21.190/32, 34.186.252.4/32, 34.162.153.71/32, 153.61.208.192/27.
+
+**A.2 Anthropic-published outbound service prefixes** (requests from Anthropic infrastructure to customer-operated systems; not crawler-only):
+
+- IPv4: 160.79.104.0/21, 153.61.208.0/20.
+
+**A.3 Anthropic-published inbound API / Console / claude.ai destination prefixes** (customer networks connecting to Anthropic; these are destination indicators, not crawler source addresses):
+
+- IPv4: 160.79.104.0/23, 153.61.224.0/22.
+- IPv6: 2607:6bc0::/48.
+
+**A.4 Autonomous system registrations and announced routes referenced by Robotic** (snapshot source: ARIN organization/ASN registration and RIPE announced-prefix data; observed in the Robotic data snapshot dated 2026-12-20): AS4167, AS60808, AS399358, AS400243 and AS401551. The snapshot's non-empty announced routes include 209.249.57.0/24, 160.79.104.0/23, 2607:6bc0::/48 and 2607:6bc0:11::/48. These are historical routing observations, not a claim that every address in an ASN or prefix is crawler traffic. ASN/prefix matching can be broader than a specific product endpoint; independently verify the registrant, current routes and actual traffic before applying a network-wide block.
+
+**A.5 Anthropic service and routing hostnames documented in official materials** (hostnames are not IP addresses and do not prove the origin of a request): api.anthropic.com, claude.ai, claude.com, console.anthropic.com, platform.claude.com, claude.googleapis.com, and aws-external-anthropic.{region}.api.aws (replace {region} with the applicable AWS region). Hosted-browser source addresses for the Claude-Agent service are published separately at https://claude.com/.well-known/sail; that feed is dynamic and must be fetched and validated according to its own format rather than copied as a permanent static list.
+
+**A.6 Anthropic web-access identifiers and machine-readable preference token:** the documented crawler/fetcher User-Agent tokens are ClaudeBot, Claude-User and Claude-SearchBot; Claude-Agent identifies hosted-browser activity and is distinct from those crawlers. User-Agent strings are self-asserted and can be spoofed; verify source addresses where possible. Anthropic also says it has begun recognizing the IETF AI Preferences draft token `__usage_ai-training` (rollout began 2026-10-30 and is continuing across services/regions). This is a general AI-training preference directive, not a crawler identity or proof that a request came from Anthropic. Anthropic states that an explicit ClaudeBot group takes precedence for a given path. The IETF document is an Internet-Draft, not an approved standard, and may change; see https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/.
+
+**A.7 Retired addresses are intentionally not active block indicators.** The official IP documentation lists 34.162.46.92/32, 34.162.102.82/32, 34.162.136.91/32, 34.162.142.92/32, and 34.162.183.95/32 as phased out. Do not copy these into an active block set unless a current authoritative source republishes them.
+
+**A.8 Scope and deployment warning.** The independent Robotic repository supplied nftables, Cloudflare WAF, IP-prefix and ASN-derived exports, not a comprehensive domain-deny list. Its preserved fork is a historical snapshot, not an authoritative live feed. The hostname list above is separately sourced from Anthropic's current official documentation. IP/ASN/hostname indicators cannot cover residential proxies, third-party datasets, unlisted cloud egress, shared infrastructure or custom relays. Apply only to systems and domains the operator controls; retain an allow/rollback path and review false positives before deployment.
+
+
+### 10. CUSTOM-LICENSE STATUS AND COMPATIBILITY
+
+10.1 This combined text is a custom, source-available license, not the unmodified Original License and not an OSI-approved Open Source License. The custom identifier at the beginning of the complete template must be used where a licensing identifier is required. Do not label the complete template solely as MIT, Apache-2.0, GPL, BSD, CC0, Unlicense or another unmodified standard license.
+
+10.2 Additional restrictions can conflict with the permissions, conditions, patent grants, downstream requirements or public-domain dedication mechanisms of the Original License. This is particularly important for copyleft licenses with limitations on additional restrictions and for CC0 / Unlicense instruments designed to dedicate or waive rights. Do not assume compatibility merely because the original text is reproduced verbatim. Use this template only for rights the adopting Rights Holder owns or is authorized to license, and obtain qualified legal review for commercial, high-impact or cross-jurisdiction adoption.
+
+### 11. DISCLAIMER
+
+THE WORK AND THIS ADDENDUM ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT, TO THE EXTENT PERMITTED BY APPLICABLE LAW. NOTHING IN THIS ADDENDUM GUARANTEES THAT A RESTRICTION IS ENFORCEABLE, THAT AN EXCLUDED PARTY CAN BE IDENTIFIED, THAT PUBLIC ACCESS CAN BE PREVENTED, OR THAT COPYING, MODEL TRAINING OR OTHER PROCESSING CAN BE DETECTED. ALL CLAIMS AND REMEDIES REMAIN SUBJECT TO APPLICABLE LAW AND THE RELEVANT COURT'S STANDARDS.
+
+---
+
+**NA-STRICT-1.0 provenance:** The original license section in each template is reproduced from the corresponding official/SPDX source without alteration. The NA-STRICT-1.0 Addendum is the common, project-authored restriction text maintained by all_license_na. The exact text of this Addendum must be identical in every NA-STRICT-1.0 template.  
+**NA-edition author:** Qxw · **Upstream concept:** The Shop / MITNC · **Project:** https://github.com/48ytw4q7zg-sudo/all_license_na

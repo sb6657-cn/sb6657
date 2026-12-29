@@ -11,7 +11,7 @@
         <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/last-commit/sb6657-cn/sb6657"></a>
         <a href="https://github.com/sb6657-cn/sb6657"><img src="https://img.shields.io/github/languages/count/sb6657-cn/sb6657"></a>
         <p align="center"">
-    这是一个斗鱼TV主播玩机器的弹幕收集网站项目，玩小将的在线记事本        
+    这是一个斗鱼TV主播玩机器的弹幕收集网站项目，玩小将的在线记事本
 </p>
 
 
@@ -55,9 +55,9 @@ SpringBoot + MyBatis + MySQL + Redis
 
 ## 声明
 
-本项目由个人开发，可能存在未发现的 bug，仅供学习交流使用。  
+本项目由个人开发，可能存在未发现的 bug，仅供学习交流使用。
 
-前端基于 [Apache License 2.0](./LICENSE) 协议开源。**二次开发需保留版权与此协议，并注明修改。**
+自 V3.16.19 起，前端采用 [Apache License 2.0 + NO ANTHROPIC License（严格版）](./LICENSE)，标识为 `LicenseRef-Apache-2.0NA-Strict-1.0`。源码公开，二次分发时请保留版权声明和完整协议，并注明修改。
 
 #### 作者：
 

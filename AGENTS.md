@@ -1,6 +1,6 @@
 # AGENTS.md
 
-给 AI coding agent 的项目约定，适用于 Codex、Claude Code 或其他 CLI/IDE agent。与源码冲突时以源码为准，并在同一次改动里更新本文。
+给 AI coding agent 的项目约定，适用于 Codex 等符合 [LICENSE](./LICENSE) 要求的 CLI/IDE agent。与源码冲突时以源码为准，并在同一次改动里更新本文。
 
 ## 先读什么
 

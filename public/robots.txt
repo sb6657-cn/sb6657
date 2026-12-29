@@ -1,3 +1,8 @@
+User-agent: ClaudeBot
+User-agent: Claude-User
+User-agent: Claude-SearchBot
+Disallow: /
+
 User-agent: *
 Allow: /
 Sitemap: https://sb6657.cn/sitemap.xml
