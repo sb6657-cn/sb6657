@@ -72,6 +72,11 @@ for (const route of indexableRoutes.filter((item) => item.render === 'shell')) {
     await stat(join(outputDirectory, relativePath));
 }
 
+const release = JSON.parse(await readFile(join(outputDirectory, 'version.json'), 'utf8'));
+assert.equal(release.version, displayVersion, 'version.json must match the package version.');
+assert.ok(Array.isArray(release.updates) && release.updates.length > 0, 'version.json must include updates.');
+assert.ok(release.updates.every((item) => typeof item === 'string' && item.trim()), 'version.json updates must be non-empty strings.');
+
 const updateHtml = await readFile(join(outputDirectory, 'update/index.html'), 'utf8');
 assert.ok(updateHtml.includes(`<h2>版本 ${displayVersion}</h2>`), 'Update snapshot must include the package version.');
 assert.ok((updateHtml.match(/<li>/g) || []).length >= 3, 'Update snapshot must include changelog entries.');
@@ -120,4 +125,4 @@ assert.ok(gameHtml.includes(`<link rel="canonical" href="${gameCanonical}">`), '
 assert.match(gameHtml, /<script type="application\/ld\+json">[\s\S]*?WebApplication[\s\S]*?<\/script>/);
 assert.match(gameHtml, /<meta property="og:image" content="https:\/\/sb6657oss\.wishao\.fun\/6657boom\.webp">/);
 await stat(join(outputDirectory, '.nojekyll'));
-console.log(`Verified ${routes.length} route HTML files, ${sitemapLocations.length} unique sitemap URLs, and robots.txt.`);
+console.log(`Verified ${routes.length} route HTML files, ${sitemapLocations.length} unique sitemap URLs, robots.txt, and version.json (${displayVersion}).`);

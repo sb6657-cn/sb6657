@@ -45,20 +45,25 @@ function parseUpdateSnapshot(markdown, currentVersion) {
             .filter((line) => /^\d+、/.test(line))
             .map((line) => line.replace(/^\d+、/, '').trim())
             .filter(Boolean);
-        if (updates.length) versions.push({ version, updates });
+        versions.push({ version, updates });
     }
-    const currentIndex = versions.findIndex((entry) => entry.version === currentVersion);
-    if (currentIndex < 0) return versions.slice(0, 5);
-    return [versions[currentIndex], ...versions.filter((_, index) => index !== currentIndex).slice(0, 4)];
+    const matches = versions.filter((entry) => entry.version === currentVersion);
+    if (matches.length !== 1) {
+        throw new Error(`Expected exactly one heading for package version ${currentVersion} in docs/更新日志.md, found ${matches.length}.`);
+    }
+    const [current] = matches;
+    if (!current.updates.length) {
+        throw new Error(`No numbered updates for ${currentVersion} in docs/更新日志.md.`);
+    }
+    const history = versions.filter((entry) => entry !== current && entry.updates.length).slice(0, 4);
+    return [current, ...history];
 }
 
 async function loadUpdateSnapshot() {
     const markdown = await readFile(join(projectRoot, 'docs/更新日志.md'), 'utf8');
     const packageJson = JSON.parse(await readFile(join(projectRoot, 'package.json'), 'utf8'));
     const currentVersion = `V${packageJson.version.replace('+', '.')}`;
-    const versions = parseUpdateSnapshot(markdown, currentVersion);
-    if (!versions.length) throw new Error('No update log entries were parsed.');
-    return versions;
+    return parseUpdateSnapshot(markdown, currentVersion);
 }
 
 async function fetchJsonWithRetry(url, options = {}, { timeoutMs = 10000, maxAttempts = 3 } = {}) {
@@ -245,6 +250,8 @@ function routeShell(route, metadata, fallback) {
 }
 
 const updateVersions = await loadUpdateSnapshot();
+await writeFile(join(outputDirectory, 'version.json'), JSON.stringify(updateVersions[0], null, 2) + '\n');
+
 const top20Years = await loadTop20Snapshot();
 const apiSnapshots = new Map();
 for (const route of routes.filter((item) => item.render === 'shell' && item.snapshot)) {

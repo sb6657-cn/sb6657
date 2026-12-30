@@ -54,6 +54,7 @@ sb6657-cn/sb6657（源码仓库）
 - 组织下其他旧版站点仓库（`v1.sb6657.cn`、`v2.sb6657.cn` 等）经各自 gh-pages 分支发布，地址为 `sb6657.cn/<仓库名>/`；首页时光机和 Footer 的旧版入口指向这些地址。
 - `sb6657oss.wishao.fun` 是独立 OSS 静态资源域名（榜单 JSON、占位图等），不属于 GitHub Pages，迁移后保持不变。
 - `scripts/generate-seo-pages.mjs` 在 Vite build 后为 `src/seo/routes.json` 中的公开路由生成目录式 `index.html`、路由元数据和 `dist/sitemap.xml`；GitHub Pages 通过目录索引发布无扩展名 URL。路由元数据、Sitemap 和 `public/robots.txt` 只维护公开页面，不列入用户个人页面。
+- 构建时复用更新日志解析结果生成 `dist/version.json`。机器人和第三方客户端可直接 `GET https://sb6657.cn/version.json`，无需登录或添加自定义请求头。`version` 为完整展示版本号，`updates` 仅含当前版本的更新条目，按原顺序保留【类型】并去掉序号。若 `docs/更新日志.md` 中缺少与 `package.json` 对应的版本标题、标题重复或没有编号条目，构建会失败。
 
 ## 请求层和后端地址
 
